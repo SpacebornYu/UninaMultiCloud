@@ -1,0 +1,20 @@
+target/
+*.class
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.iml
+.settings/
+.project
+.classpath
+
+# Consegna e file temporanei LaTeX
+consegna/
+docs/*.aux
+docs/*.log
+docs/*.out
+docs/*.toc
+docs/*.fls
+docs/*.fdb_latexmk
