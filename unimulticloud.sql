@@ -116,3 +116,159 @@ CREATE INDEX ix_recensione_elem ON recensione (elemento);
 CREATE INDEX ix_playlist_prop ON playlist (proprietario);
 CREATE INDEX ix_modifica_playlist ON modifica_playlist (playlist, data_modifica DESC);
 
+-- 2. TRIGGER PER VINCOLI DI DOMINIO
+
+-- T1: un elemento può essere associato solo a un album creato dallo stesso autore
+CREATE FUNCTION fn_trg_elemento_album() RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.album IS NOT NULL
+       AND (SELECT autore FROM album WHERE id = NEW.album) <> NEW.autore THEN
+        RAISE EXCEPTION 'L''elemento "%" può appartenere solo ad album dello stesso autore', NEW.titolo;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_elemento_album
+BEFORE INSERT OR UPDATE OF album, autore ON elemento_multimediale
+FOR EACH ROW EXECUTE FUNCTION fn_trg_elemento_album();
+
+-- T1b: blocca il cambio autore su un album che contiene già elementi di altri utenti
+CREATE FUNCTION fn_trg_album_autore() RETURNS TRIGGER AS $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM elemento_multimediale
+               WHERE album = NEW.id AND autore <> NEW.autore) THEN
+        RAISE EXCEPTION 'L''album % contiene elementi di altri autori', NEW.id;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_album_autore
+BEFORE UPDATE OF autore ON album
+FOR EACH ROW EXECUTE FUNCTION fn_trg_album_autore();
+
+-- T2: se la posizione non viene passata in inserimento, accoda l'elemento alla fine della playlist
+CREATE FUNCTION fn_trg_playlist_posizione() RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.posizione IS NULL THEN
+        NEW.posizione := COALESCE((SELECT MAX(posizione) FROM playlist_elemento
+                                   WHERE playlist = NEW.playlist), 0) + 1;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_playlist_posizione
+BEFORE INSERT ON playlist_elemento
+FOR EACH ROW EXECUTE FUNCTION fn_trg_playlist_posizione();
+
+-- T3: la tabella playlist_condivisa_con è valida solo per playlist 'condivisa' e mai per il proprietario
+CREATE FUNCTION fn_trg_condivisa_con() RETURNS TRIGGER AS $$
+DECLARE
+    v_tipo VARCHAR(10);
+    v_proprietario INT;
+BEGIN
+    SELECT tipo, proprietario INTO v_tipo, v_proprietario FROM playlist WHERE id = NEW.playlist;
+    IF v_tipo <> 'condivisa' THEN
+        RAISE EXCEPTION 'La playlist % non è di tipo condivisa', NEW.playlist;
+    END IF;
+    IF NEW.utente = v_proprietario THEN
+        RAISE EXCEPTION 'Il proprietario non può essere destinatario della propria playlist';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_condivisa_con
+BEFORE INSERT OR UPDATE ON playlist_condivisa_con
+FOR EACH ROW EXECUTE FUNCTION fn_trg_condivisa_con();
+
+-- T3b: quando una playlist passa da 'condivisa' a privata o pubblica, elimina le vecchie condivisioni
+CREATE FUNCTION fn_trg_playlist_tipo() RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.tipo <> 'condivisa' THEN
+        DELETE FROM playlist_condivisa_con WHERE playlist = NEW.id;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_playlist_tipo
+AFTER UPDATE OF tipo ON playlist
+FOR EACH ROW EXECUTE FUNCTION fn_trg_playlist_tipo();
+
+-- T4: controllo sulle recensioni (niente auto-recensioni, niente voti su playlist private o non condivise)
+CREATE FUNCTION fn_trg_recensione() RETURNS TRIGGER AS $$
+DECLARE
+    v_proprietario INT;
+    v_tipo VARCHAR(10);
+BEGIN
+    IF NEW.elemento IS NOT NULL THEN
+        SELECT autore INTO v_proprietario FROM elemento_multimediale WHERE id = NEW.elemento;
+    ELSIF NEW.album IS NOT NULL THEN
+        SELECT autore INTO v_proprietario FROM album WHERE id = NEW.album;
+    ELSE
+        SELECT proprietario, tipo INTO v_proprietario, v_tipo FROM playlist WHERE id = NEW.playlist;
+        IF v_tipo = 'privata' THEN
+            RAISE EXCEPTION 'Le playlist private non possono essere recensite';
+        END IF;
+        IF v_tipo = 'condivisa' AND NOT EXISTS (
+               SELECT 1 FROM playlist_condivisa_con
+               WHERE playlist = NEW.playlist AND utente = NEW.autore)
+           AND v_proprietario <> NEW.autore THEN
+            RAISE EXCEPTION 'La playlist condivisa non è accessibile a questo utente';
+        END IF;
+    END IF;
+
+    IF v_proprietario = NEW.autore THEN
+        RAISE EXCEPTION 'Non è possibile recensire i propri contenuti';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_recensione
+BEFORE INSERT OR UPDATE ON recensione
+FOR EACH ROW EXECUTE FUNCTION fn_trg_recensione();
+
+-- Verifica se un utente ha il permesso di modificare una playlist:
+-- proprietario, oppure amico del proprietario con cui la playlist è condivisa
+CREATE FUNCTION fn_puo_modificare_playlist(p_utente INT, p_playlist INT)
+RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM playlist p
+        WHERE p.id = p_playlist
+          AND (
+              p.proprietario = p_utente
+              OR (
+                  p.tipo = 'condivisa'
+                  AND EXISTS (
+                      SELECT 1 FROM playlist_condivisa_con c
+                      WHERE c.playlist = p.id AND c.utente = p_utente
+                  )
+                  AND EXISTS (
+                      SELECT 1 FROM amicizia a
+                      WHERE a.utente1 = LEAST(p.proprietario, p_utente)
+                        AND a.utente2 = GREATEST(p.proprietario, p_utente)
+                  )
+              )
+          )
+    );
+$$;
+
+-- T5: solo proprietario o amici abilitati possono inserire voci nello storico modifiche
+CREATE FUNCTION fn_trg_modifica_playlist() RETURNS TRIGGER AS $$
+BEGIN
+    IF NOT fn_puo_modificare_playlist(NEW.utente, NEW.playlist) THEN
+        RAISE EXCEPTION 'Solo il proprietario o un amico abilitato sulla playlist condivisa può modificarla';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_modifica_playlist
+BEFORE INSERT OR UPDATE ON modifica_playlist
+FOR EACH ROW EXECUTE FUNCTION fn_trg_modifica_playlist();
+
