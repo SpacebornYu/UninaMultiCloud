@@ -272,3 +272,533 @@ CREATE TRIGGER trg_modifica_playlist
 BEFORE INSERT OR UPDATE ON modifica_playlist
 FOR EACH ROW EXECUTE FUNCTION fn_trg_modifica_playlist();
 
+-- 3. FUNZIONI E STORED PROCEDURE
+
+-- Autenticazione: restituisce i dati utente se username e password corrispondono
+CREATE FUNCTION fn_autentica(p_username VARCHAR, p_password VARCHAR)
+RETURNS TABLE (id INT, username VARCHAR, nome VARCHAR, cognome VARCHAR)
+LANGUAGE sql STABLE AS $$
+    SELECT u.id, u.username, u.nome, u.cognome
+    FROM utente u
+    WHERE u.username = p_username
+      AND u.password_hash = encode(sha256(convert_to(p_password, 'UTF8')), 'hex');
+$$;
+
+-- Caricamento di un nuovo elemento multimediale
+CREATE FUNCTION fn_carica_elemento(p_autore INT, p_titolo VARCHAR, p_tipo VARCHAR,
+                                   p_durata INT, p_descrizione TEXT,
+                                   p_copertina VARCHAR, p_album INT)
+RETURNS INT LANGUAGE plpgsql AS $$
+DECLARE
+    v_id INT;
+BEGIN
+    INSERT INTO elemento_multimediale (titolo, tipo, durata_sec, descrizione, copertina, autore, album)
+    VALUES (p_titolo, p_tipo, p_durata, p_descrizione, p_copertina, p_autore, p_album)
+    RETURNING id INTO v_id;
+    RETURN v_id;
+END;
+$$;
+
+-- Assegna un elemento a un album (o lo rimuove passando NULL); consentito solo all'autore
+CREATE PROCEDURE sp_assegna_album(p_utente INT, p_elemento INT, p_album INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM elemento_multimediale WHERE id = p_elemento AND autore = p_utente) THEN
+        RAISE EXCEPTION 'Solo l''autore può modificare l''elemento';
+    END IF;
+    UPDATE elemento_multimediale SET album = p_album WHERE id = p_elemento;
+END;
+$$;
+
+-- Elenco elementi con filtri opzionali per autore e tipo di playlist visibile all'utente
+CREATE FUNCTION fn_elenco_elementi(p_utente INT, p_autore INT DEFAULT NULL,
+                                   p_tipo_playlist VARCHAR DEFAULT NULL)
+RETURNS TABLE (id INT, titolo VARCHAR, tipo VARCHAR, durata_sec INT, descrizione TEXT,
+               data_creazione DATE, autore_id INT, autore_username VARCHAR,
+               album_titolo VARCHAR, media_punteggio NUMERIC, n_recensioni BIGINT)
+LANGUAGE sql STABLE AS $$
+    SELECT e.id, e.titolo, e.tipo, e.durata_sec, e.descrizione, e.data_creazione,
+           u.id, u.username, a.titolo,
+           ROUND(AVG(r.punteggio), 2), COUNT(r.id)
+    FROM elemento_multimediale e
+    JOIN utente u ON u.id = e.autore
+    LEFT JOIN album a ON a.id = e.album
+    LEFT JOIN recensione r ON r.elemento = e.id
+    WHERE (p_autore IS NULL OR e.autore = p_autore)
+      AND (p_tipo_playlist IS NULL OR EXISTS (
+            SELECT 1
+            FROM playlist_elemento pe
+            JOIN playlist p ON p.id = pe.playlist
+            WHERE pe.elemento = e.id
+              AND p.tipo = p_tipo_playlist
+              AND (p.tipo = 'pubblica'
+                   OR p.proprietario = p_utente
+                   OR EXISTS (SELECT 1 FROM playlist_condivisa_con c
+                              WHERE c.playlist = p.id AND c.utente = p_utente))))
+    GROUP BY e.id, u.id, a.id
+    ORDER BY e.titolo;
+$$;
+
+-- Creazione e consultazione album
+CREATE FUNCTION fn_crea_album(p_autore INT, p_titolo VARCHAR, p_descrizione TEXT, p_copertina VARCHAR)
+RETURNS INT LANGUAGE plpgsql AS $$
+DECLARE
+    v_id INT;
+BEGIN
+    INSERT INTO album (titolo, descrizione, copertina, autore)
+    VALUES (p_titolo, p_descrizione, p_copertina, p_autore)
+    RETURNING id INTO v_id;
+    RETURN v_id;
+END;
+$$;
+
+CREATE FUNCTION fn_elenco_album(p_autore INT DEFAULT NULL)
+RETURNS TABLE (id INT, titolo VARCHAR, descrizione TEXT, data_creazione DATE,
+               autore_id INT, autore_username VARCHAR, n_elementi BIGINT, media_punteggio NUMERIC)
+LANGUAGE sql STABLE AS $$
+    SELECT a.id, a.titolo, a.descrizione, a.data_creazione, u.id, u.username,
+           (SELECT COUNT(*) FROM elemento_multimediale e WHERE e.album = a.id),
+           (SELECT ROUND(AVG(r.punteggio), 2) FROM recensione r WHERE r.album = a.id)
+    FROM album a
+    JOIN utente u ON u.id = a.autore
+    WHERE p_autore IS NULL OR a.autore = p_autore
+    ORDER BY a.titolo;
+$$;
+
+-- Creazione playlist e inserimento della prima voce nello storico modifiche
+CREATE FUNCTION fn_crea_playlist(p_proprietario INT, p_nome VARCHAR, p_tipo VARCHAR)
+RETURNS INT LANGUAGE plpgsql AS $$
+DECLARE
+    v_id INT;
+BEGIN
+    INSERT INTO playlist (nome, tipo, proprietario)
+    VALUES (p_nome, p_tipo, p_proprietario)
+    RETURNING id INTO v_id;
+    INSERT INTO modifica_playlist (playlist, utente, azione)
+    VALUES (v_id, p_proprietario, 'Creazione playlist');
+    RETURN v_id;
+END;
+$$;
+
+-- Playlist di proprietà dell'utente con conteggio elementi e ultima modifica registrata
+CREATE FUNCTION fn_playlist_proprie(p_utente INT)
+RETURNS TABLE (id INT, nome VARCHAR, tipo VARCHAR, data_creazione DATE, n_elementi BIGINT,
+               ultima_modifica_utente VARCHAR, ultima_modifica_data TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT p.id, p.nome, p.tipo, p.data_creazione,
+           (SELECT COUNT(*) FROM playlist_elemento pe WHERE pe.playlist = p.id),
+           (SELECT u.username FROM modifica_playlist m JOIN utente u ON u.id = m.utente
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1),
+           (SELECT m.data_modifica FROM modifica_playlist m
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1)
+    FROM playlist p
+    WHERE p.proprietario = p_utente
+    ORDER BY p.nome;
+$$;
+
+-- Tutte le playlist modificabili dall'utente (proprie e condivise da amici)
+CREATE FUNCTION fn_playlist_modificabili(p_utente INT)
+RETURNS TABLE (id INT, nome VARCHAR, tipo VARCHAR, data_creazione DATE, n_elementi BIGINT,
+               ultima_modifica_utente VARCHAR, ultima_modifica_data TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT p.id,
+           CASE WHEN p.proprietario = p_utente THEN p.nome
+                ELSE p.nome || ' (@' || u.username || ')' END,
+           p.tipo, p.data_creazione,
+           (SELECT COUNT(*) FROM playlist_elemento pe WHERE pe.playlist = p.id),
+           (SELECT um.username FROM modifica_playlist m JOIN utente um ON um.id = m.utente
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1),
+           (SELECT m.data_modifica FROM modifica_playlist m
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1)
+    FROM playlist p
+    JOIN utente u ON u.id = p.proprietario
+    WHERE fn_puo_modificare_playlist(p_utente, p.id)
+    ORDER BY (p.proprietario = p_utente) DESC, p.nome;
+$$;
+
+-- Contenuto ordinato di una playlist
+CREATE FUNCTION fn_contenuto_playlist(p_playlist INT)
+RETURNS TABLE (elemento_id INT, posizione INT, titolo VARCHAR, tipo VARCHAR,
+               durata_sec INT, autore_username VARCHAR)
+LANGUAGE sql STABLE AS $$
+    SELECT e.id, pe.posizione, e.titolo, e.tipo, e.durata_sec, u.username
+    FROM playlist_elemento pe
+    JOIN elemento_multimediale e ON e.id = pe.elemento
+    JOIN utente u ON u.id = e.autore
+    WHERE pe.playlist = p_playlist
+    ORDER BY pe.posizione;
+$$;
+
+-- Inserimento di un elemento in playlist (proprietario o amico collaboratore)
+CREATE PROCEDURE sp_aggiungi_a_playlist(p_utente INT, p_playlist INT, p_elemento INT)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_titolo VARCHAR(100);
+BEGIN
+    IF NOT fn_puo_modificare_playlist(p_utente, p_playlist) THEN
+        RAISE EXCEPTION 'Solo il proprietario o un amico abilitato sulla playlist condivisa può modificare la playlist';
+    END IF;
+    IF EXISTS (SELECT 1 FROM playlist_elemento WHERE playlist = p_playlist AND elemento = p_elemento) THEN
+        RAISE EXCEPTION 'L''elemento è già presente nella playlist';
+    END IF;
+    SELECT titolo INTO v_titolo FROM elemento_multimediale WHERE id = p_elemento;
+    INSERT INTO playlist_elemento (playlist, elemento, posizione) VALUES (p_playlist, p_elemento, NULL);
+    INSERT INTO modifica_playlist (playlist, utente, azione)
+    VALUES (p_playlist, p_utente, 'Aggiunto: ' || v_titolo);
+END;
+$$;
+
+-- Rimozione di un elemento dalla playlist con ricompattamento delle posizioni successive
+CREATE PROCEDURE sp_rimuovi_da_playlist(p_utente INT, p_playlist INT, p_elemento INT)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_pos INT;
+    v_titolo VARCHAR(100);
+BEGIN
+    IF NOT fn_puo_modificare_playlist(p_utente, p_playlist) THEN
+        RAISE EXCEPTION 'Solo il proprietario o un amico abilitato sulla playlist condivisa può modificare la playlist';
+    END IF;
+    SELECT titolo INTO v_titolo FROM elemento_multimediale WHERE id = p_elemento;
+    DELETE FROM playlist_elemento
+    WHERE playlist = p_playlist AND elemento = p_elemento
+    RETURNING posizione INTO v_pos;
+    IF v_pos IS NOT NULL THEN
+        UPDATE playlist_elemento SET posizione = posizione - 1
+        WHERE playlist = p_playlist AND posizione > v_pos;
+        INSERT INTO modifica_playlist (playlist, utente, azione)
+        VALUES (p_playlist, p_utente, 'Rimosso: ' || v_titolo);
+    END IF;
+END;
+$$;
+
+-- Spostamento di un elemento in una nuova posizione nella playlist
+CREATE PROCEDURE sp_sposta_in_playlist(p_utente INT, p_playlist INT, p_elemento INT, p_nuova_pos INT)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_vecchia_pos INT;
+    v_max_pos INT;
+    v_titolo VARCHAR(100);
+BEGIN
+    IF NOT fn_puo_modificare_playlist(p_utente, p_playlist) THEN
+        RAISE EXCEPTION 'Solo il proprietario o un amico abilitato sulla playlist condivisa può modificare la playlist';
+    END IF;
+    SELECT posizione INTO v_vecchia_pos
+    FROM playlist_elemento
+    WHERE playlist = p_playlist AND elemento = p_elemento;
+    IF v_vecchia_pos IS NULL THEN
+        RAISE EXCEPTION 'L''elemento selezionato non è presente nella playlist';
+    END IF;
+    SELECT MAX(posizione) INTO v_max_pos FROM playlist_elemento WHERE playlist = p_playlist;
+    IF p_nuova_pos < 1 OR p_nuova_pos > v_max_pos OR p_nuova_pos = v_vecchia_pos THEN
+        RETURN;
+    END IF;
+    IF p_nuova_pos < v_vecchia_pos THEN
+        UPDATE playlist_elemento SET posizione = posizione + 1
+        WHERE playlist = p_playlist AND posizione >= p_nuova_pos AND posizione < v_vecchia_pos;
+    ELSE
+        UPDATE playlist_elemento SET posizione = posizione - 1
+        WHERE playlist = p_playlist AND posizione > v_vecchia_pos AND posizione <= p_nuova_pos;
+    END IF;
+    UPDATE playlist_elemento SET posizione = p_nuova_pos
+    WHERE playlist = p_playlist AND elemento = p_elemento;
+    SELECT titolo INTO v_titolo FROM elemento_multimediale WHERE id = p_elemento;
+    INSERT INTO modifica_playlist (playlist, utente, azione)
+    VALUES (p_playlist, p_utente, 'Spostato in pos. ' || p_nuova_pos || ': ' || v_titolo);
+END;
+$$;
+
+-- Modifica nome e visibilità della playlist (solo proprietario)
+CREATE PROCEDURE sp_modifica_playlist(p_utente INT, p_playlist INT, p_nome VARCHAR, p_tipo VARCHAR)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM playlist WHERE id = p_playlist AND proprietario = p_utente) THEN
+        RAISE EXCEPTION 'Solo il proprietario può modificare nome e visibilità della playlist';
+    END IF;
+    UPDATE playlist SET nome = p_nome, tipo = p_tipo WHERE id = p_playlist;
+    INSERT INTO modifica_playlist (playlist, utente, azione)
+    VALUES (p_playlist, p_utente, 'Modificata playlist (' || p_nome || ', ' || p_tipo || ')');
+END;
+$$;
+
+-- Cronologia completa delle modifiche di una playlist
+CREATE FUNCTION fn_modifiche_playlist(p_playlist INT)
+RETURNS TABLE (utente_username VARCHAR, azione VARCHAR, data_modifica TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT u.username, m.azione, m.data_modifica
+    FROM modifica_playlist m
+    JOIN utente u ON u.id = m.utente
+    WHERE m.playlist = p_playlist
+    ORDER BY m.data_modifica DESC, m.id DESC;
+$$;
+
+CREATE PROCEDURE sp_elimina_playlist(p_utente INT, p_playlist INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM playlist WHERE id = p_playlist AND proprietario = p_utente) THEN
+        RAISE EXCEPTION 'Solo il proprietario può eliminare la playlist';
+    END IF;
+    DELETE FROM playlist WHERE id = p_playlist;
+END;
+$$;
+
+CREATE PROCEDURE sp_condividi_playlist(p_utente INT, p_playlist INT, p_destinatario INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM playlist WHERE id = p_playlist AND proprietario = p_utente) THEN
+        RAISE EXCEPTION 'Solo il proprietario può condividere la playlist';
+    END IF;
+    INSERT INTO playlist_condivisa_con (playlist, utente) VALUES (p_playlist, p_destinatario)
+    ON CONFLICT DO NOTHING;
+END;
+$$;
+
+-- Playlist di altri utenti accessibili all'utente loggato (pubbliche o condivise con lui)
+CREATE FUNCTION fn_playlist_visibili(p_utente INT)
+RETURNS TABLE (id INT, nome VARCHAR, tipo VARCHAR, proprietario_username VARCHAR,
+               n_elementi BIGINT, media_punteggio NUMERIC, collaborativa BOOLEAN,
+               ultima_modifica_utente VARCHAR, ultima_modifica_data TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT p.id, p.nome, p.tipo, u.username,
+           (SELECT COUNT(*) FROM playlist_elemento pe WHERE pe.playlist = p.id),
+           (SELECT ROUND(AVG(r.punteggio), 2) FROM recensione r WHERE r.playlist = p.id),
+           fn_puo_modificare_playlist(p_utente, p.id),
+           (SELECT um.username FROM modifica_playlist m JOIN utente um ON um.id = m.utente
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1),
+           (SELECT m.data_modifica FROM modifica_playlist m
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1)
+    FROM playlist p
+    JOIN utente u ON u.id = p.proprietario
+    WHERE p.proprietario <> p_utente
+      AND (p.tipo = 'pubblica'
+           OR (p.tipo = 'condivisa' AND EXISTS (SELECT 1 FROM playlist_condivisa_con c
+                                                WHERE c.playlist = p.id AND c.utente = p_utente)))
+    ORDER BY p.nome;
+$$;
+
+-- Gestione amicizie
+CREATE PROCEDURE sp_crea_amicizia(p_a INT, p_b INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF p_a = p_b THEN
+        RAISE EXCEPTION 'Un utente non può essere amico di se stesso';
+    END IF;
+    INSERT INTO amicizia (utente1, utente2) VALUES (LEAST(p_a, p_b), GREATEST(p_a, p_b))
+    ON CONFLICT DO NOTHING;
+END;
+$$;
+
+CREATE FUNCTION fn_amici(p_utente INT)
+RETURNS TABLE (id INT, username VARCHAR, nome VARCHAR, cognome VARCHAR, data_inizio DATE)
+LANGUAGE sql STABLE AS $$
+    SELECT u.id, u.username, u.nome, u.cognome, a.data_inizio
+    FROM amicizia a
+    JOIN utente u ON u.id = CASE WHEN a.utente1 = p_utente THEN a.utente2 ELSE a.utente1 END
+    WHERE p_utente IN (a.utente1, a.utente2)
+    ORDER BY u.username;
+$$;
+
+CREATE PROCEDURE sp_rimuovi_amicizia(p_a INT, p_b INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM amicizia WHERE utente1 = LEAST(p_a, p_b) AND utente2 = GREATEST(p_a, p_b);
+END;
+$$;
+
+-- Inserimento e lettura recensioni (elementi, album, playlist)
+CREATE PROCEDURE sp_recensisci_elemento(p_utente INT, p_elemento INT, p_punteggio INT, p_testo TEXT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO recensione (autore, punteggio, testo, elemento)
+    VALUES (p_utente, p_punteggio, p_testo, p_elemento);
+END;
+$$;
+
+CREATE PROCEDURE sp_recensisci_album(p_utente INT, p_album INT, p_punteggio INT, p_testo TEXT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO recensione (autore, punteggio, testo, album)
+    VALUES (p_utente, p_punteggio, p_testo, p_album);
+END;
+$$;
+
+CREATE PROCEDURE sp_recensisci_playlist(p_utente INT, p_playlist INT, p_punteggio INT, p_testo TEXT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO recensione (autore, punteggio, testo, playlist)
+    VALUES (p_utente, p_punteggio, p_testo, p_playlist);
+END;
+$$;
+
+CREATE FUNCTION fn_recensioni_elemento(p_elemento INT)
+RETURNS TABLE (autore_username VARCHAR, punteggio SMALLINT, testo TEXT, data_recensione TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT u.username, r.punteggio, r.testo, r.data_recensione
+    FROM recensione r
+    JOIN utente u ON u.id = r.autore
+    WHERE r.elemento = p_elemento
+    ORDER BY r.data_recensione DESC;
+$$;
+
+CREATE FUNCTION fn_recensioni_album(p_album INT)
+RETURNS TABLE (autore_username VARCHAR, punteggio SMALLINT, testo TEXT, data_recensione TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT u.username, r.punteggio, r.testo, r.data_recensione
+    FROM recensione r
+    JOIN utente u ON u.id = r.autore
+    WHERE r.album = p_album
+    ORDER BY r.data_recensione DESC;
+$$;
+
+CREATE FUNCTION fn_recensioni_playlist(p_playlist INT)
+RETURNS TABLE (autore_username VARCHAR, punteggio SMALLINT, testo TEXT, data_recensione TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT u.username, r.punteggio, r.testo, r.data_recensione
+    FROM recensione r
+    JOIN utente u ON u.id = r.autore
+    WHERE r.playlist = p_playlist
+    ORDER BY r.data_recensione DESC;
+$$;
+
+-- Report utente: numero di elementi pubblicati, album creati, playlist possedute
+-- e numero medio di recensioni ricevute per singolo elemento
+CREATE FUNCTION fn_report_utente(p_utente INT)
+RETURNS TABLE (n_brani BIGINT, n_album BIGINT, n_playlist BIGINT, media_recensioni NUMERIC)
+LANGUAGE sql STABLE AS $$
+    SELECT (SELECT COUNT(*) FROM elemento_multimediale WHERE autore = p_utente),
+           (SELECT COUNT(*) FROM album WHERE autore = p_utente),
+           (SELECT COUNT(*) FROM playlist WHERE proprietario = p_utente),
+           COALESCE((SELECT ROUND(COUNT(r.id)::NUMERIC / NULLIF(COUNT(DISTINCT e.id), 0), 2)
+                     FROM elemento_multimediale e
+                     LEFT JOIN recensione r ON r.elemento = e.id
+                     WHERE e.autore = p_utente), 0);
+$$;
+
+-- Elenco utenti per i filtri dell'interfaccia
+CREATE FUNCTION fn_elenco_utenti()
+RETURNS TABLE (id INT, username VARCHAR)
+LANGUAGE sql STABLE AS $$
+    SELECT id, username FROM utente ORDER BY username;
+$$;
+
+-- Popolamento iniziale
+-- Tutti gli utenti di prova hanno password "password"
+
+INSERT INTO utente (username, email, password_hash, nome, cognome) VALUES
+ ('mario.rossi', 'mario.rossi@studenti.unina.it', encode(sha256(convert_to('password','UTF8')),'hex'), 'Mario', 'Rossi'),
+ ('giulia.verdi', 'giulia.verdi@studenti.unina.it', encode(sha256(convert_to('password','UTF8')),'hex'), 'Giulia', 'Verdi'),
+ ('luca.bianchi', 'luca.bianchi@studenti.unina.it', encode(sha256(convert_to('password','UTF8')),'hex'), 'Luca', 'Bianchi'),
+ ('sara.neri', 'sara.neri@studenti.unina.it', encode(sha256(convert_to('password','UTF8')),'hex'), 'Sara', 'Neri'),
+ ('paolo.esposito', 'paolo.esposito@studenti.unina.it', encode(sha256(convert_to('password','UTF8')),'hex'), 'Paolo', 'Esposito'),
+ ('anna.russo', 'anna.russo@studenti.unina.it', encode(sha256(convert_to('password','UTF8')),'hex'), 'Anna', 'Russo');
+
+INSERT INTO album (titolo, descrizione, copertina, autore) VALUES
+ ('Notti Napoletane', 'Raccolta di brani ispirati al golfo', 'covers/notti.jpg', 1),
+ ('Lezioni di Algoritmi', 'Registrazioni delle lezioni di algoritmi', 'covers/algo.jpg', 2),
+ ('Viaggi in Video', 'Riprese di viaggio in alta risoluzione', 'covers/viaggi.jpg', 3),
+ ('Beat da Studio', 'Basi lo-fi per concentrarsi', 'covers/beat.jpg', 4);
+
+INSERT INTO elemento_multimediale (titolo, tipo, durata_sec, descrizione, autore, album) VALUES
+ ('Alba sul Golfo', 'audio', 215, 'Brano strumentale', 1, 1),
+ ('Vesuvio Blues', 'audio', 243, 'Blues con armonica', 1, 1),
+ ('Tarantella Elettrica', 'audio', 198, 'Tarantella in chiave elettronica', 1, 1),
+ ('Ordinamento: Quicksort', 'audio', 1320, 'Lezione sul quicksort', 2, 2),
+ ('Grafi e Visite', 'audio', 1485, 'BFS e DFS', 2, 2),
+ ('Complessità Asintotica', 'audio', 1210, 'Notazione O, Omega, Theta', 2, 2),
+ ('Capri in 4K', 'video', 312, 'Giro dell''isola', 3, 3),
+ ('Dolomiti Time-lapse', 'video', 187, 'Alba sulle Dolomiti', 3, 3),
+ ('Lo-fi per Studiare', 'audio', 3600, 'Un''ora di beat rilassanti', 4, 4),
+ ('Beat Mattutino', 'audio', 204, 'Per iniziare la giornata', 4, 4),
+ ('Making of Vesuvio Blues', 'video', 540, 'Dietro le quinte', 1, NULL),
+ ('Tutorial SQL Join', 'video', 960, 'Tutti i tipi di join', 2, NULL),
+ ('Jingle Unina', 'audio', 35, 'Sigla della radio di ateneo', 5, NULL),
+ ('Intervista Radio Campus', 'audio', 1800, 'Intervista al rettore', 5, NULL),
+ ('Corto Universitario', 'video', 780, 'Cortometraggio studentesco', 6, NULL),
+ ('Chitarra Acustica Live', 'video', 420, 'Esibizione dal vivo', 3, NULL);
+
+INSERT INTO playlist (nome, tipo, proprietario) VALUES
+ ('Studio Pomeridiano', 'pubblica', 1),
+ ('Musica Napoli', 'pubblica', 1),
+ ('Ripasso Esame', 'condivisa', 2),
+ ('Preferiti Privati', 'privata', 3),
+ ('Mix Gruppo Progetto', 'condivisa', 4),
+ ('Podcast e Interviste', 'pubblica', 5),
+ ('Video Corti', 'pubblica', 6),
+ ('Relax Serale', 'privata', 1);
+
+INSERT INTO playlist_condivisa_con (playlist, utente) VALUES
+ (3, 1), (3, 3), (5, 2), (5, 5);
+
+INSERT INTO playlist_elemento (playlist, elemento) VALUES
+ (1, 9), (1, 10), (1, 4),
+ (2, 1), (2, 2), (2, 3),
+ (3, 4), (3, 5), (3, 6), (3, 12),
+ (4, 7), (4, 8), (4, 16),
+ (5, 9), (5, 10), (5, 1),
+ (6, 14), (6, 13),
+ (7, 15), (7, 11),
+ (8, 9), (8, 2);
+
+CALL sp_crea_amicizia(1, 2);
+CALL sp_crea_amicizia(1, 3);
+CALL sp_crea_amicizia(2, 3);
+CALL sp_crea_amicizia(2, 4);
+CALL sp_crea_amicizia(4, 5);
+CALL sp_crea_amicizia(5, 6);
+CALL sp_crea_amicizia(1, 6);
+
+-- Storico iniziale delle modifiche alle playlist
+INSERT INTO modifica_playlist (playlist, utente, azione, data_modifica) VALUES
+ (1, 1, 'Creazione playlist', CURRENT_TIMESTAMP - INTERVAL '5 days'),
+ (2, 1, 'Creazione playlist', CURRENT_TIMESTAMP - INTERVAL '4 days'),
+ (3, 2, 'Creazione playlist', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+ (3, 1, 'Aggiunto: Tutorial SQL Join', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+ (3, 3, 'Aggiunto: Complessità Asintotica', CURRENT_TIMESTAMP - INTERVAL '1 day'),
+ (4, 3, 'Creazione playlist', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+ (5, 4, 'Creazione playlist', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+ (5, 2, 'Aggiunto: Alba sul Golfo', CURRENT_TIMESTAMP - INTERVAL '12 hours'),
+ (6, 5, 'Creazione playlist', CURRENT_TIMESTAMP - INTERVAL '2 days'),
+ (7, 6, 'Creazione playlist', CURRENT_TIMESTAMP - INTERVAL '1 day'),
+ (8, 1, 'Creazione playlist', CURRENT_TIMESTAMP - INTERVAL '1 day');
+
+-- Recensioni su elementi
+INSERT INTO recensione (autore, punteggio, testo, elemento) VALUES
+ (2, 5, 'Bellissima, mi ricorda casa', 1),
+ (3, 4, 'Atmosfera perfetta', 1),
+ (4, 5, 'La riascolto spesso', 1),
+ (5, 3, 'Carina ma un po'' ripetitiva', 1),
+ (4, 4, 'Ottimo blues', 2),
+ (1, 5, 'Spiegazione chiarissima', 4),
+ (3, 4, 'Utile per l''esame', 4),
+ (4, 4, 'Ben strutturata', 4),
+ (6, 5, 'La migliore sul tema', 4),
+ (1, 4, 'Buon ripasso dei grafi', 5),
+ (1, 4, 'Completa', 6),
+ (2, 5, 'Immagini spettacolari', 7),
+ (1, 4, 'Bel montaggio', 7),
+ (4, 5, 'Da vedere', 7),
+ (2, 5, 'Perfetta per studiare', 9),
+ (3, 4, 'Rilassante', 9),
+ (5, 4, 'Mi aiuta a concentrarmi', 9),
+ (5, 3, 'Niente di speciale', 10),
+ (1, 5, 'Tutorial perfetto', 12),
+ (3, 5, 'Finalmente ho capito i join', 12),
+ (6, 3, 'Breve ma efficace', 13),
+ (1, 4, 'Intervista interessante', 14),
+ (2, 4, 'Ben girato', 15);
+
+-- Recensioni su album
+INSERT INTO recensione (autore, punteggio, testo, album) VALUES
+ (2, 5, 'Album coerente e curato', 1),
+ (3, 4, 'Bel lavoro', 1),
+ (1, 5, 'Serie di lezioni ottima', 2),
+ (5, 4, 'Ottima selezione', 4);
+
+-- Recensioni su playlist pubbliche o condivise
+INSERT INTO recensione (autore, punteggio, testo, playlist) VALUES
+ (2, 5, 'Perfetta per lo studio', 1),
+ (3, 4, 'Bella raccolta', 2),
+ (1, 4, 'Utile per il ripasso', 3),
+ (3, 5, 'Salvata!', 3),
+ (5, 4, 'Ottimo mix', 5),
+ (2, 5, 'Bellissimo mix', 5),
+ (4, 4, 'Interessanti', 6);
