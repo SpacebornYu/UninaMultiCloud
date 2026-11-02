@@ -1,0 +1,643 @@
+/* Stili interfaccia UninaMultiCloud */
+
+.root,
+.label,
+.button,
+.toggle-button,
+.text-field,
+.password-field,
+.text-area,
+.combo-box-base,
+.table-view,
+.list-view,
+.tooltip {
+    -fx-font-family: "System";
+}
+
+.root {
+    -accent: #5B5BD6;
+    -accent-dark: #4A4AC2;
+    -accent-soft: #ECEBFF;
+    -bg: #F6F7FB;
+    -surface: #FFFFFF;
+    -border: #E4E6EE;
+    -text: #1F2330;
+    -muted: #7A8094;
+    -danger: #D64545;
+
+    -fx-font-family: "System";
+    -fx-font-size: 13.5px;
+    -fx-background-color: -bg;
+    -fx-base: -surface;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.label {
+    -fx-text-fill: -text;
+}
+
+.section-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 6 0 0;
+}
+
+.muted {
+    -fx-text-fill: -muted;
+}
+
+/* Header e profilo */
+.brand {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -accent;
+}
+
+.avatar {
+    -fx-background-color: -accent;
+    -fx-background-radius: 50;
+    -fx-min-width: 34;
+    -fx-min-height: 34;
+    -fx-max-width: 34;
+    -fx-max-height: 34;
+}
+
+.avatar .label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+/* Pulsanti */
+.button {
+    -fx-background-color: -surface;
+    -fx-border-color: #D6D9E4;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 7 14;
+    -fx-text-fill: -text;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #F1F2F8;
+}
+
+.button:pressed {
+    -fx-background-color: #E7E9F3;
+}
+
+.button.primary,
+.button:default {
+    -fx-background-color: -accent;
+    -fx-border-color: transparent;
+    -fx-text-fill: white;
+    -fx-effect: dropshadow(gaussian, rgba(91, 91, 214, 0.30), 8, 0, 0, 2);
+}
+
+.button.primary:hover,
+.button:default:hover {
+    -fx-background-color: -accent-dark;
+}
+
+.button.danger {
+    -fx-text-fill: -danger;
+    -fx-border-color: #F0CFCF;
+}
+
+.button.danger:hover {
+    -fx-background-color: #FDF0F0;
+}
+
+.button.ghost {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -muted;
+}
+
+.button.ghost:hover {
+    -fx-background-color: #EEF0F6;
+    -fx-text-fill: -text;
+}
+
+.button:disabled {
+    -fx-opacity: 0.45;
+}
+
+/* Campi di input */
+.text-field,
+.password-field,
+.text-area .content,
+.combo-box-base,
+.spinner .text-field {
+    -fx-background-color: -surface;
+    -fx-border-color: #D6D9E4;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 7 10;
+}
+
+.text-area {
+    -fx-background-color: transparent;
+}
+
+.text-field:focused,
+.password-field:focused,
+.text-area:focused .content,
+.combo-box-base:focused {
+    -fx-border-color: -accent;
+    -fx-effect: dropshadow(gaussian, rgba(91, 91, 214, 0.18), 6, 0, 0, 0);
+}
+
+.combo-box-base {
+    -fx-padding: 2 4;
+}
+
+.combo-box-base .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.combo-box-base .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text;
+    -fx-padding: 4 6;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: -surface;
+    -fx-border-color: -border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.combo-box-popup .list-cell {
+    -fx-padding: 8 12;
+}
+
+.list-cell:filled:hover,
+.list-cell:filled:selected {
+    -fx-background-color: -accent-soft;
+    -fx-text-fill: -text;
+}
+
+.spinner {
+    -fx-background-color: transparent;
+}
+
+/* Tabelle e liste */
+.table-view {
+    -fx-background-color: -surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -border;
+    -fx-border-radius: 12;
+    -fx-padding: 1;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #F3F4F9;
+    -fx-background-radius: 11 11 0 0;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent;
+    -fx-size: 40;
+    -fx-border-color: transparent transparent -border transparent;
+}
+
+.table-view .column-header {
+    -fx-padding: 0 10 0 10;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: -muted;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.table-row-cell {
+    -fx-background-color: -surface;
+    -fx-cell-size: 42;
+    -fx-border-color: transparent transparent #F0F1F6 transparent;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: -surface;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #F7F7FD;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -accent-soft;
+}
+
+.table-row-cell:empty {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.table-cell {
+    -fx-text-fill: -text;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 10;
+    -fx-border-color: transparent;
+}
+
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: -text;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: -muted;
+}
+
+.list-view {
+    -fx-background-color: -surface;
+    -fx-background-radius: 10;
+    -fx-border-color: -border;
+    -fx-border-radius: 10;
+}
+
+.list-view .list-cell {
+    -fx-padding: 8 12;
+}
+
+/* Finestre di dialogo */
+.dialog-pane {
+    -fx-background-color: -surface;
+}
+
+.dialog-pane > .button-bar > .container {
+    -fx-background-color: transparent;
+}
+
+.dialog-pane > .header-panel {
+    -fx-background-color: -surface;
+}
+
+.dialog-pane > .header-panel .label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane > .content {
+    -fx-padding: 20;
+}
+
+.dialog-pane > .content.label {
+    -fx-text-fill: -text;
+}
+
+.dialog-pane > .button-bar {
+    -fx-padding: 0 14 14 14;
+}
+
+/* Card, statistiche e grafico */
+.card {
+    -fx-background-color: -surface;
+    -fx-background-radius: 14;
+    -fx-border-color: -border;
+    -fx-border-radius: 14;
+    -fx-effect: dropshadow(gaussian, rgba(31, 35, 48, 0.06), 18, 0, 0, 4);
+}
+
+.field-label {
+    -fx-text-fill: -muted;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.stat-card {
+    -fx-padding: 16 20;
+}
+
+.stat-value {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -accent;
+}
+
+.stat-label {
+    -fx-text-fill: -muted;
+    -fx-font-size: 12px;
+}
+
+.chart-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.chart-plot-background {
+    -fx-background-color: transparent;
+}
+
+.chart-vertical-grid-lines {
+    -fx-stroke: transparent;
+}
+
+.chart-horizontal-grid-lines {
+    -fx-stroke: #EEF0F5;
+}
+
+.chart-bar {
+    -fx-bar-fill: -accent;
+    -fx-background-radius: 6 6 0 0;
+}
+
+.axis {
+    -fx-tick-label-fill: -muted;
+}
+
+.axis-label {
+    -fx-text-fill: -muted;
+}
+
+/* Scrollbar */
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #D3D6E2;
+    -fx-background-radius: 6;
+    -fx-background-insets: 2;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-padding: 0;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-shape: " ";
+}
+
+.scroll-bar:vertical {
+    -fx-pref-width: 10;
+}
+
+.scroll-bar:horizontal {
+    -fx-pref-height: 10;
+}
+
+/* Menu laterale e viste */
+.sidebar {
+    -fx-background-color: -surface;
+    -fx-border-color: transparent -border transparent transparent;
+    -fx-padding: 24 14 18 14;
+}
+
+.nav-item {
+    -fx-background-color: transparent;
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-padding: 10 14;
+    -fx-text-fill: #5A6075;
+    -fx-font-weight: normal;
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+    -fx-effect: null;
+}
+
+.nav-item:hover {
+    -fx-background-color: #F1F2F8;
+    -fx-text-fill: -text;
+}
+
+.nav-item:selected {
+    -fx-background-color: -accent-soft;
+    -fx-text-fill: -accent;
+    -fx-font-weight: bold;
+}
+
+.nav-icon {
+    -fx-font-size: 16px;
+    -fx-min-width: 22;
+    -fx-alignment: CENTER;
+}
+
+.nav-item .nav-icon {
+    -fx-text-fill: #8A90A6;
+}
+
+.nav-item:selected .nav-icon {
+    -fx-text-fill: -accent;
+}
+
+.profile-box {
+    -fx-background-color: #F6F7FB;
+    -fx-background-radius: 12;
+    -fx-padding: 10;
+}
+
+.user-name {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+
+.user-handle {
+    -fx-font-size: 11.5px;
+}
+
+.page-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+    -fx-padding: 0 6 0 0;
+}
+
+.view {
+    -fx-padding: 18 28 24 28;
+}
+
+/* Notifiche, badge e tooltip */
+.toast {
+    -fx-background-color: #1F2330;
+    -fx-text-fill: white;
+    -fx-background-radius: 24;
+    -fx-padding: 11 22;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(31, 35, 48, 0.28), 18, 0, 0, 6);
+}
+
+.badge {
+    -fx-padding: 2 10;
+    -fx-background-radius: 20;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-background-color: #EEF0F6;
+    -fx-text-fill: #5A6075;
+}
+
+.badge-audio {
+    -fx-background-color: #E6F6F3;
+    -fx-text-fill: #0E8F80;
+}
+
+.badge-video {
+    -fx-background-color: #FFF1E0;
+    -fx-text-fill: #B86A0B;
+}
+
+.badge-privata {
+    -fx-background-color: #EEF0F6;
+    -fx-text-fill: #5A6075;
+}
+
+.badge-pubblica {
+    -fx-background-color: #E6F6F3;
+    -fx-text-fill: #0E8F80;
+}
+
+.badge-condivisa {
+    -fx-background-color: #ECEBFF;
+    -fx-text-fill: #4A4AC2;
+}
+
+.rating {
+    -fx-text-fill: #E8A317;
+    -fx-font-weight: bold;
+}
+
+.tooltip {
+    -fx-background-color: #1F2330;
+    -fx-text-fill: white;
+    -fx-background-radius: 6;
+}
+
+/* Schermata di login */
+.login-root {
+    -fx-background-color: -surface;
+}
+
+.login-brand {
+    -fx-background-color: linear-gradient(to bottom right, #6A6AE6 0%, #4A4AC2 55%, #34349A 100%);
+}
+
+.brand-title {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.brand-tagline {
+    -fx-font-size: 16px;
+    -fx-text-fill: rgba(255, 255, 255, 0.82);
+    -fx-line-spacing: 3;
+}
+
+.benefit-check {
+    -fx-background-color: rgba(255, 255, 255, 0.20);
+    -fx-background-radius: 50;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-min-width: 24;
+    -fx-min-height: 24;
+    -fx-alignment: CENTER;
+}
+
+.benefit-text {
+    -fx-text-fill: rgba(255, 255, 255, 0.92);
+    -fx-font-size: 14px;
+}
+
+.login-form-panel {
+    -fx-background-color: -surface;
+    -fx-padding: 40;
+}
+
+.login-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.login-button {
+    -fx-padding: 11 14;
+    -fx-font-size: 14px;
+}
+
+.login-error {
+    -fx-background-color: #FDEEEE;
+    -fx-background-radius: 8;
+    -fx-text-fill: -danger;
+    -fx-padding: 8 12;
+    -fx-font-size: 12.5px;
+}
+
+.login-hint {
+    -fx-font-size: 11.5px;
+    -fx-background-color: #F6F7FB;
+    -fx-background-radius: 8;
+    -fx-padding: 10 12;
+}
+
+/* Pannelli modali, toolbar e stelle recensioni */
+.modal-backdrop {
+    -fx-background-color: rgba(24, 28, 42, 0.42);
+    -fx-padding: 24;
+}
+
+.modal-card {
+    -fx-background-color: -surface;
+    -fx-background-radius: 14;
+    -fx-border-color: -border;
+    -fx-border-radius: 14;
+    -fx-padding: 22 24 20 24;
+    -fx-effect: dropshadow(gaussian, rgba(24, 28, 42, 0.25), 24, 0, 0, 8);
+}
+
+.modal-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+}
+
+.toolbar-card {
+    -fx-background-color: -surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -border;
+    -fx-border-radius: 12;
+    -fx-padding: 12 16;
+}
+
+.quick-chip {
+    -fx-background-color: #F3F4F9;
+    -fx-border-color: #E0E3EE;
+    -fx-border-radius: 16;
+    -fx-background-radius: 16;
+    -fx-padding: 4 10;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #4A5068;
+    -fx-cursor: hand;
+}
+
+.quick-chip:hover {
+    -fx-background-color: -accent-soft;
+    -fx-border-color: -accent;
+    -fx-text-fill: -accent;
+}
+
+.star-btn {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 2 5;
+    -fx-font-size: 22px;
+    -fx-text-fill: #D0D4E2;
+    -fx-cursor: hand;
+}
+
+.star-btn:hover {
+    -fx-text-fill: #F3B63A;
+}
+
+.star-btn-active {
+    -fx-text-fill: #E8A317;
+}
