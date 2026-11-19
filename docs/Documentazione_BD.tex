@@ -1,0 +1,1342 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,shapes.geometric,arrows.meta,calc,fit,backgrounds}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{hyperref}
+
+\definecolor{unina}{HTML}{1B3A6B}
+\definecolor{uninamed}{HTML}{2F5597}
+\definecolor{uninasoft}{HTML}{EEF3FA}
+\definecolor{bglight}{HTML}{F6F7FB}
+\definecolor{bordercol}{HTML}{D0D7E2}
+\definecolor{textdark}{HTML}{1F2330}
+\definecolor{textmuted}{HTML}{667085}
+\definecolor{sqlstr}{HTML}{0E8F80}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=unina,
+    urlcolor=uninamed,
+    pdftitle={Documentazione Basi di Dati - UninaMultiCloud},
+    pdfauthor={Gruppo OOBD2526\_XX}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{textmuted}{\small UninaMultiCloud - Documentazione Basi di Dati}}
+\fancyhead[R]{\textcolor{textmuted}{\small A.A. 2025/2026}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\section}{\Large\bfseries\color{unina}}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\bfseries\color{textdark}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{uninamed}}{\thesubsubsection}{0.6em}{}
+
+\lstdefinestyle{sqlstyle}{
+    language=SQL,
+    basicstyle=\ttfamily\scriptsize\color{textdark},
+    keywordstyle=\bfseries\color{unina},
+    stringstyle=\color{sqlstr},
+    commentstyle=\itshape\color{textmuted},
+    backgroundcolor=\color{bglight},
+    frame=single,
+    rulecolor=\color{bordercol},
+    numbers=left,
+    numberstyle=\tiny\color{textmuted},
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    morekeywords={RETURNS,TABLE,LANGUAGE,STABLE,plpgsql,RAISE,EXCEPTION,ELSIF,PERFORM,CALL,PROCEDURE,FUNCTION,TRIGGER,GENERATED,ALWAYS,IDENTITY,CONFLICT,DO,NOTHING,COALESCE,NULLIF,GREATEST,LEAST},
+    literate=
+        {à}{{\`a}}1 {è}{{\`e}}1 {é}{{\'e}}1 {ì}{{\`i}}1
+        {ò}{{\`o}}1 {ù}{{\`u}}1 {À}{{\`A}}1 {È}{{\`E}}1
+}
+
+\newcommand{\umlbox}[3]{%
+    \begin{tabular}{@{}l@{}}
+        \multicolumn{1}{@{}c@{}}{\textbf{#1}}\\\hline
+        #2
+    \end{tabular}%
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.0cm}
+    {\scshape\Large Università degli Studi di Napoli Federico II \par}
+    \vspace{0.25cm}
+    {\scshape\large Scuola Politecnica e delle Scienze di Base\\Corso di Laurea in Informatica \par}
+    \vspace{1.8cm}
+
+    \rule{\textwidth}{0.8pt}
+    \vspace{0.7cm}
+    {\Huge\bfseries\color{unina} UninaMultiCloud \par}
+    \vspace{0.35cm}
+    {\Large\color{textdark} Documentazione di Progettazione della Base di Dati \par}
+    \vspace{0.25cm}
+    {\normalsize\color{textmuted} Schema concettuale (UML e ER), ristrutturazione relazionale, schema logico e fisico in PostgreSQL \par}
+    \vspace{0.7cm}
+    \rule{\textwidth}{0.8pt}
+
+    \vspace{1.8cm}
+    \begin{tabular}{rl}
+        \textbf{Insegnamento:} & Basi di Dati \\
+        \textbf{Codice Gruppo:} & \texttt{OOBD2526\_XX} \\
+        \textbf{Componenti:} & Cognome Nome (Matr. N8600XXXX) \\
+                             & Cognome Nome (Matr. N8600XXXX) \\
+                             & Cognome Nome (Matr. N8600XXXX) \\[4pt]
+        \textbf{Traccia:} & Traccia 1 - UninaMultiCloud \\
+        \textbf{DBMS:} & PostgreSQL 14+ (PL/pgSQL) \\
+        \textbf{Script SQL:} & \texttt{unimulticloud.sql}
+    \end{tabular}
+
+    \vfill
+    {\small Anno Accademico 2025/2026 \par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Progettazione dello Schema della Base di Dati}
+
+\subsection{Analisi dei requisiti e glossario dei termini}
+La piattaforma \textbf{UninaMultiCloud} permette agli utenti dell'università di pubblicare informazioni su elementi multimediali autoprodotti (\textit{audio} e \textit{video}), raccogliere i propri elementi in \textit{album}, organizzare contenuti propri e altrui in \textit{playlist} (\textit{private}, \textit{pubbliche} o \textit{condivise}), stringere relazioni di \textit{amicizia} e lasciare \textit{recensioni} con punteggio (da 1 a 5) e testo su elementi, album e playlist accessibili. Per la parte prevista per i gruppi da 3 membri, gli amici del proprietario abilitati su una playlist condivisa possono inoltre collaborare alla sua modifica (inserendo, rimuovendo e spostando elementi), tenendo traccia di chi e quando ha effettuato ogni intervento.
+
+\begin{longtable}{p{3.6cm} p{7.6cm} p{3.6cm}}
+\toprule
+\textbf{Termine} & \textbf{Definizione nel dominio} & \textbf{Sinonimi / collegamenti} \\
+\midrule
+\endhead
+\textbf{Utente} & Utente universitario registrato tramite credenziali uniche (\texttt{username}, \texttt{email}, \texttt{password}). & Autore, Proprietario, Recensore, Amico \\
+\midrule
+\textbf{Elemento Multimediale} & Contenuto digitale autoprodotto di tipo \textit{audio} o \textit{video} pubblicato da un utente, opzionalmente associato a un album dello stesso autore. & Brano, Video, Contenuto \\
+\midrule
+\textbf{Album} & Raccolta di elementi multimediali creata da un autore per raggruppare i propri contenuti. & Raccolta d'autore \\
+\midrule
+\textbf{Playlist} & Lista ordinata di elementi multimediali (audio e/o video, anche di altri autori) creata da un utente, con visibilità \textit{privata}, \textit{pubblica} o \textit{condivisa}. & Lista di riproduzione \\
+\midrule
+\textbf{Amicizia} & Relazione simmetrica tra due utenti distinti della piattaforma. & Contatto \\
+\midrule
+\textbf{Modifica Playlist} & Voce di log che registra chi ha creato o modificato una playlist, quale azione è stata svolta e in quale data e ora. & Storico modifiche \\
+\midrule
+\textbf{Recensione} & Valutazione composta da punteggio ($1..5$) e commento testuale opzionale lasciata su un elemento, un album o una playlist accessibile di un altro utente. & Valutazione, Voto \\
+\bottomrule
+\end{longtable}
+
+\subsection{Motivazione delle scelte concettuali}
+Nella costruzione dello schema concettuale sono state adottate le seguenti scelte di modellazione:
+\begin{enumerate}
+    \item \textbf{Generalizzazione totale ed esclusiva $\{t, e\}$ su \texttt{ElementoMultimediale}:}
+    Ogni elemento pubblicato sulla piattaforma è necessariamente o un brano audio (\texttt{ElementoAudio}) oppure un video (\texttt{ElementoVideo}), senza sovrapposizioni.
+    \item \textbf{Generalizzazione totale ed esclusiva $\{t, e\}$ su \texttt{Playlist}:}
+    Le playlist si suddividono in \texttt{PlaylistPrivata}, \texttt{PlaylistPubblica} e \texttt{PlaylistCondivisa}. La specializzazione rende esplicito già a livello concettuale che solo \texttt{PlaylistCondivisa} partecipa all'associazione \texttt{Condivisione} con gli utenti destinatari.
+    \item \textbf{Modellazione dello storico modifiche (\texttt{ModificaPlaylist}):}
+    Per memorizzare chi e quando ha creato o modificato una playlist (inclusi inserimenti, rimozioni e spostamenti di brani da parte degli amici abilitati su una playlist condivisa), è stata introdotta l'entità \texttt{ModificaPlaylist} con gli attributi \texttt{azione} e \texttt{data\_modifica}, collegata con associazioni $1..1$ sia verso \texttt{Playlist} sia verso \texttt{Utente}. In questo modo lo stesso utente può registrare più modifiche sulla stessa playlist in momenti diversi.
+    \item \textbf{Classe associazione \texttt{Contiene} tra \texttt{Playlist} ed \texttt{ElementoMultimediale}:}
+    L'associazione molti-a-molti porta gli attributi \texttt{posizione} (intero positivo che definisce l'ordine dei brani) e \texttt{data\_inserimento}.
+    \item \textbf{Associazione ricorsiva \texttt{Amicizia} su \texttt{Utente}:}
+    L'amicizia è modellata come associazione ricorsiva $0..* \leftrightarrow 0..*$ su \texttt{Utente} con attributo \texttt{data\_inizio}, vincolata a essere simmetrica e irriflessiva.
+    \item \textbf{Arco esclusivo $\{xor\}$ per \texttt{Recensione}:}
+    Poiché una recensione riguarda esattamente uno tra elemento multimediale, album e playlist, le tre associazioni $0..* \to 0..1$ uscenti da \texttt{Recensione} sono legate da un vincolo $\{xor\}$.
+\end{enumerate}
+
+\newpage
+\subsection{Diagramma delle classi UML concettuale}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    cbox/.style={rectangle, draw=unina, semithick, fill=white, rounded corners=2pt, font=\scriptsize\ttfamily, inner sep=5pt},
+    subbox/.style={rectangle, draw=uninamed, semithick, fill=uninasoft, rounded corners=2pt, font=\scriptsize\ttfamily, inner sep=4pt, minimum height=0.7cm},
+    assocbox/.style={rectangle, draw=textmuted, dashed, semithick, fill=bglight, rounded corners=2pt, font=\scriptsize\ttfamily, inner sep=4pt},
+    line/.style={semithick, draw=unina},
+    gen/.style={-{Triangle[open,length=3mm,width=2.8mm]}, semithick, draw=unina},
+    lbl/.style={font=\scriptsize\sffamily\color{textdark}}
+]
+
+    % Utente e associazione ricorsiva Amicizia
+    \node[cbox] (utente) at (0, 8.4) {\umlbox{Utente}{+ username: String \{id\}\\+ email: String \{unique\}\\+ password\_hash: String\\+ nome: String\\+ cognome: String\\+ data\_registrazione: Date}{}};
+
+    \coordinate (am_start) at ([xshift=0.7cm]utente.north west);
+    \coordinate (am_top1)  at ([xshift=0.7cm, yshift=1.3cm]utente.north west);
+    \coordinate (am_top2)  at ([xshift=-2.6cm, yshift=1.3cm]utente.north west);
+    \coordinate (am_side)  at ([xshift=-2.6cm, yshift=0.6cm]utente.west);
+    \coordinate (am_end)   at ([yshift=0.6cm]utente.west);
+
+    \draw[line] (am_start) -- node[right=2pt, lbl]{0..*} (am_top1)
+                -- node[midway, above=2pt, lbl]{\textbf{Amicizia}} (am_top2)
+                -- (am_side)
+                -- node[pos=0.65, above=2pt, lbl]{0..*} (am_end);
+
+    \node[assocbox, anchor=east] (amiciziaattr) at ([xshift=-1.4cm, yshift=0.35cm]am_side) {\umlbox{Amicizia}{+ data\_inizio: Date}{}};
+    \draw[dashed, semithick, textmuted] (amiciziaattr.east) -- ([yshift=0.35cm]am_side);
+
+    % Classi principali centrali
+    \node[cbox] (album) at (-9.2, 2.2) {\umlbox{Album}{+ titolo: String\\+ descrizione: Text [0..1]\\+ data\_creazione: Date\\+ copertina: String [0..1]}{}};
+
+    \node[cbox] (elem) at (0, 2.2) {\umlbox{ElementoMultimediale}{+ titolo: String\\+ durata\_sec: Integer \{> 0\}\\+ descrizione: Text [0..1]\\+ data\_creazione: Date\\+ copertina: String [0..1]}{}};
+
+    \node[cbox] (playlist) at (9.6, 2.2) {\umlbox{Playlist}{+ nome: String\\+ data\_creazione: Date}{}};
+
+    \node[assocbox] (contiene) at (4.9, 4.7) {\umlbox{Contiene}{+ posizione: Integer \{> 0\}\\+ data\_inserimento: Timestamp}{}};
+
+    \node[cbox] (modpl) at (17.2, 4.8) {\umlbox{ModificaPlaylist}{+ azione: String\\+ data\_modifica: Timestamp}{}};
+
+    % Sottoclassi
+    \node[subbox] (audio) at (-2.0, -1.8) {\textbf{ElementoAudio}};
+    \node[subbox] (video) at ( 2.0, -1.8) {\textbf{ElementoVideo}};
+    \draw[gen] (audio.north) -- (0, -0.4) -- (elem.south);
+    \draw[gen] (video.north) -- (0, -0.4) node[right=3pt, font=\scriptsize\itshape]{\{t, e\}} -- (elem.south);
+
+    \node[subbox] (plpriv) at ( 6.0, -1.8) {\textbf{PlaylistPrivata}};
+    \node[subbox] (plpub)  at ( 9.6, -1.8) {\textbf{PlaylistPubblica}};
+    \node[subbox] (plcond) at (13.4, -1.8) {\textbf{PlaylistCondivisa}};
+    \draw[gen] (plpriv.north) -- (9.6, -0.4) -- (playlist.south);
+    \draw[gen] (plpub.north)  -- (9.6, -0.4) -- (playlist.south);
+    \draw[gen] (plcond.north) -- (9.6, -0.4) node[right=3pt, font=\scriptsize\itshape]{\{t, e\}} -- (playlist.south);
+
+    % Recensione
+    \node[cbox] (rec) at (0, -6.0) {\umlbox{Recensione}{+ punteggio: Integer \{1..5\}\\+ testo: Text [0..1]\\+ data\_recensione: Timestamp}{}};
+
+    % Associazioni da Utente
+    \draw[line] ([yshift=-0.2cm]utente.west)
+        -- node[pos=0.25, above, lbl]{1 \ (Crea)} (-9.2, 8.2)
+        -- node[pos=0.85, left, lbl]{0..*} (album.north);
+
+    \draw[line] (utente.south) -- (elem.north)
+        node[pos=0.22, right, lbl]{1 \ (Pubblica)}
+        node[pos=0.80, right, lbl]{0..*};
+
+    \draw[line] ([yshift=-0.2cm]utente.east)
+        -- node[pos=0.28, below, lbl]{1 \ (Possiede)} (9.6, 8.2)
+        -- node[pos=0.85, right, lbl]{0..*} (playlist.north);
+
+    \draw[line] ([yshift=0.35cm]utente.east)
+        -- node[pos=0.72, below, lbl]{1 \ (Effettua)} (17.2, 8.75)
+        -- node[pos=0.82, left, lbl]{0..*} (modpl.north);
+
+    \draw[line] ([yshift=0.95cm]utente.east)
+        -- node[pos=0.22, above, lbl]{0..* \ (Condivisione)} (21.4, 9.35)
+        -- (21.4, -1.8)
+        -- node[pos=0.72, above, lbl]{0..*} (plcond.east);
+
+    % Associazioni tra contenuti e storico
+    \draw[line] (album.east) -- (elem.west)
+        node[pos=0.18, above, lbl]{0..1}
+        node[pos=0.50, below, lbl]{Raggruppa}
+        node[pos=0.82, above, lbl]{0..*};
+
+    \draw[line] ([yshift=0.2cm]elem.east) -- ([yshift=0.2cm]playlist.west)
+        node[pos=0.16, below, lbl]{0..*}
+        node[pos=0.84, below, lbl]{0..*};
+    \draw[dashed, semithick, textmuted] (contiene.south) -- (4.9, 2.4);
+
+    \draw[line] (playlist.east) -- node[pos=0.38, below, lbl]{1 \ (Registra)} (17.2, 2.2)
+        -- node[pos=0.72, right, lbl]{0..*} (modpl.south);
+
+    % Associazioni di Recensione con vincolo {xor}
+    \draw[line] ([yshift=0.25cm]rec.west)
+        -- node[pos=0.18, above, lbl]{0..*} (-9.2, -5.75)
+        -- node[pos=0.82, left, lbl]{0..1} (album.south);
+
+    \draw[line] ([xshift=-0.8cm]rec.north) -- (-0.8, -3.4) -- (-4.6, -3.4)
+        -- (-4.6, 1.4)
+        -- node[midway, above, lbl]{0..1} ([yshift=-0.8cm]elem.west);
+    \node[lbl, anchor=east] at (-0.9, -4.6) {0..*};
+
+    \draw[line] ([xshift=0.8cm]rec.north) -- (0.8, -3.4) -- (4.2, -3.4)
+        -- (4.2, 1.7)
+        -- node[pos=0.72, below, lbl]{0..1} ([yshift=-0.5cm]playlist.west);
+    \node[lbl, anchor=west] at (0.9, -4.6) {0..*};
+
+    \node[font=\scriptsize\bfseries\color{unina}, fill=uninasoft, draw=uninamed, rounded corners=2pt, inner sep=2.5pt] at (0, -4.0) {\{xor: Elemento / Album / Playlist\}};
+
+    % Utente -> Recensione (Scrive)
+    \draw[line] ([yshift=-0.9cm]utente.west)
+        -- node[pos=0.22, above, lbl]{1 \ (Scrive)} (-12.8, 7.5)
+        -- (-12.8, -6.35)
+        -- node[pos=0.82, below, lbl]{0..* \ (Scrive)} ([yshift=-0.35cm]rec.west);
+
+\end{tikzpicture}%
+}
+\caption{Diagramma delle classi UML concettuale.}
+\end{figure}
+
+\newpage
+\subsection{Diagramma Entità-Relazione (ER)}
+
+Lo stesso schema concettuale rappresentato nel modello \textbf{Entità-Relazione (ER)} è riportato in Figura 2, includendo anche l'entità \texttt{MODIFICA\_PL} collegata a \texttt{UTENTE} e \texttt{PLAYLIST} e le due gerarchie di generalizzazione $(t, e)$.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    ent/.style={rectangle, draw=unina, thick, fill=white, minimum width=3.0cm, minimum height=0.95cm, font=\footnotesize\bfseries},
+    subent/.style={rectangle, draw=uninamed, semithick, fill=white, minimum width=2.1cm, minimum height=0.70cm, font=\scriptsize\bfseries},
+    rel/.style={diamond, aspect=2.1, draw=uninamed, thick, fill=uninasoft, inner sep=2.2pt, font=\scriptsize\bfseries},
+    attrbox/.style={rectangle, rounded corners=2pt, draw=bordercol, fill=bglight, font=\tiny\ttfamily, align=left, inner sep=3pt},
+    line/.style={semithick, draw=textdark},
+    card/.style={font=\scriptsize\sffamily\color{unina}}
+]
+
+    % Entità
+    \node[ent] (Eutente) at (0, 8.0) {UTENTE};
+    \node[ent] (Ealbum)  at (-9.0, 2.0) {ALBUM};
+    \node[ent] (Eelem)   at (0, 2.0) {ELEMENTO\_MULTIM.};
+    \node[ent] (Epl)     at (9.2, 2.0) {PLAYLIST};
+    \node[ent] (Emodpl)  at (14.8, 4.4) {MODIFICA\_PL};
+    \node[ent] (Erec)    at (0, -5.4) {RECENSIONE};
+
+    % Gerarchie (t, e)
+    \node[subent] (Eaudio) at (-1.8, -1.2) {AUDIO};
+    \node[subent] (Evideo) at ( 1.8, -1.2) {VIDEO};
+    \draw[-{Triangle[open,length=2.8mm]}, semithick, unina] (0, 0.4) -- (Eelem.south);
+    \draw[semithick, unina] (Eaudio.north) -- (0, 0.4) -- (Evideo.north);
+    \node[font=\scriptsize\itshape] at (0.7, 0.7) {(t, e)};
+
+    \node[subent] (Epriv) at ( 6.2, -1.2) {PRIVATA};
+    \node[subent] (Epub)  at ( 9.2, -1.2) {PUBBLICA};
+    \node[subent] (Econd) at (12.2, -1.2) {CONDIVISA};
+    \draw[-{Triangle[open,length=2.8mm]}, semithick, unina] (9.2, 0.4) -- (Epl.south);
+    \draw[semithick, unina] (Epriv.north) -- (9.2, 0.4) -- (Econd.north);
+    \draw[semithick, unina] (Epub.north) -- (9.2, 0.4);
+    \node[font=\scriptsize\itshape] at (9.9, 0.7) {(t, e)};
+
+    % Relazioni
+    \node[rel] (Ramicizia) at (0, 10.6) {Amicizia};
+    \node[rel] (RcreaAlb)  at (-9.0, 5.0) {Crea\_Alb};
+    \node[rel] (RpubElem)  at (0, 5.0) {Pubblica};
+    \node[rel] (RpossPl)   at (9.2, 5.0) {Possiede};
+    \node[rel] (RmodUt)    at (14.8, 6.7) {Effettua};
+    \node[rel] (RmodPl)    at (14.8, 2.0) {Registra};
+    \node[rel] (Rcond)     at (19.6, 4.4) {Condivisa\_Con};
+    \node[rel] (Rraggr)    at (-4.6, 2.0) {Raggruppa};
+    \node[rel] (Rcontiene) at (4.6, 2.0) {Contiene};
+    \node[rel] (Rscrive)   at (-12.6, 2.0) {Scrive};
+    \node[rel] (RrecAlb)   at (-9.0, -2.0) {Rec\_Alb};
+    \node[rel] (RrecElem)  at (-4.2, -3.2) {Rec\_Elem};
+    \node[rel] (RrecPl)    at ( 4.2, -3.2) {Rec\_Pl};
+
+    % Collegamenti e cardinalità
+    \draw[line] (Ramicizia.west) -- (-2.1, 10.6) -- (-2.1, 9.0) -| ([xshift=-0.8cm]Eutente.north)
+        node[pos=0.25, above, card]{(0,N)};
+    \draw[line] (Ramicizia.east) -- ( 2.1, 10.6) -- ( 2.1, 9.0) -| ([xshift= 0.8cm]Eutente.north)
+        node[pos=0.25, above, card]{(0,N)};
+
+    \draw[line] ([yshift=0.2cm]Eutente.west) -| (RcreaAlb.north) node[pos=0.75, right, card]{(0,N)};
+    \draw[line] (RcreaAlb.south) -- (Ealbum.north) node[midway, right, card]{(1,1)};
+
+    \draw[line] (Eutente.south) -- (RpubElem.north) node[midway, right, card]{(0,N)};
+    \draw[line] (RpubElem.south) -- (Eelem.north) node[midway, right, card]{(1,1)};
+
+    \draw[line] ([yshift=-0.3cm]Eutente.east) -| (RpossPl.north) node[pos=0.75, left, card]{(0,N)};
+    \draw[line] (RpossPl.south) -- (Epl.north) node[midway, left, card]{(1,1)};
+
+    \draw[line] ([yshift=0.05cm]Eutente.east) -| (RmodUt.north) node[pos=0.75, left, card]{(0,N)};
+    \draw[line] (RmodUt.south) -- (Emodpl.north) node[midway, left, card]{(1,1)};
+
+    \draw[line] (Epl.east) -- (RmodPl.west) node[midway, above, card]{(0,N)};
+    \draw[line] (RmodPl.north) -- (Emodpl.south) node[midway, left, card]{(1,1)};
+
+    \draw[line] ([yshift=0.35cm]Eutente.east) -| (Rcond.north) node[pos=0.80, right, card]{(0,N)};
+    \draw[line] (Rcond.south) |- (Econd.east) node[pos=0.35, right, card]{(0,N)};
+
+    \draw[line] (Ealbum.east) -- (Rraggr.west) node[midway, above, card]{(0,N)};
+    \draw[line] (Rraggr.east) -- (Eelem.west) node[midway, above, card]{(0,1)};
+
+    \draw[line] (Eelem.east) -- (Rcontiene.west) node[midway, above, card]{(0,N)};
+    \draw[line] (Rcontiene.east) -- (Epl.west) node[midway, above, card]{(0,N)};
+
+    \draw[line] ([yshift=-0.2cm]Eutente.west) -| (Rscrive.north) node[pos=0.75, left, card]{(0,N)};
+    \draw[line] (Rscrive.south) |- ([yshift=-0.25cm]Erec.west) node[pos=0.25, left, card]{(1,1)};
+
+    \draw[line] (Ealbum.south) -- (RrecAlb.north) node[midway, right, card]{(0,N)};
+    \draw[line] (RrecAlb.south) |- ([yshift=0.25cm]Erec.west) node[pos=0.75, above, card]{(0,1)};
+
+    \draw[line] ([xshift=-1.1cm]Eelem.south) -- (-1.1, 0.8) -| (RrecElem.north) node[pos=0.78, left, card]{(0,N)};
+    \draw[line] (RrecElem.south) |- ([xshift=-0.6cm]Erec.north) node[pos=0.35, left, card]{(0,1)};
+
+    \draw[line] ([xshift=-1.1cm]Epl.south) -- (8.1, 0.8) -| (RrecPl.north) node[pos=0.78, right, card]{(0,N)};
+    \draw[line] (RrecPl.south) |- ([xshift=0.6cm]Erec.north) node[pos=0.35, right, card]{(0,1)};
+
+    % Attributi principali
+    \node[attrbox] at (-5.4, 9.3) {\textbf{UTENTE:}\\\underline{username}, email (UQ), password\_hash,\\nome, cognome, data\_registrazione};
+    \node[attrbox] at ( 5.4, 9.3) {\textbf{ELEMENTO\_MULTIM.:}\\titolo, durata\_sec, descrizione*,\\data\_creazione, copertina*};
+    \node[attrbox] at (-6.0, 3.6) {\textbf{ALBUM:}\\titolo, descrizione*,\\data\_creazione, copertina*};
+    \node[attrbox] at ( 4.6, 3.6) {\textbf{Contiene:}\\posizione, data\_inserimento};
+    \node[attrbox] at ( 0.0, 11.7) {\textbf{Amicizia:} data\_inizio};
+    \node[attrbox] at (11.5, 3.5) {\textbf{PLAYLIST:}\\nome, data\_creazione};
+    \node[attrbox] at (17.5, 6.5) {\textbf{MODIFICA\_PL:}\\azione,\\data\_modifica};
+    \node[attrbox] at ( 0.0, -6.7) {\textbf{RECENSIONE:} punteggio (1..5), testo*, data\_recensione};
+
+\end{tikzpicture}%
+}
+\caption{Diagramma Entità-Relazione (ER) dello schema concettuale.}
+\end{figure}
+
+\newpage
+\section{Ristrutturazione dello Schema secondo il Modello Relazionale}
+
+\subsection{Analisi dei volumi e delle operazioni}
+Per valutare l'accorpamento delle generalizzazioni, le chiavi primarie e gli indici da creare, sono state stimate la tavola dei volumi e le operazioni principali sul database.
+
+\begin{longtable}{p{4.8cm} p{2.8cm} p{2.8cm} p{4.4cm}}
+\toprule
+\textbf{Concetto} & \textbf{Tipo} & \textbf{Volume stimato} & \textbf{Ipotesi} \\
+\midrule
+\endhead
+\texttt{Utente} & Entità & $5.000$ & Utenti dell'ateneo \\
+\texttt{Album} & Entità & $8.000$ & Circa $1{,}6$ album per utente \\
+\texttt{ElementoMultimediale} & Entità & $60.000$ & Media $12$ elementi per utente \\
+\texttt{Playlist} & Entità & $20.000$ & Media $4$ playlist per utente \\
+\texttt{Contiene} (\texttt{PlaylistElemento}) & Associazione & $300.000$ & Media $15$ elementi per playlist \\
+\texttt{Condivisione} & Associazione & $25.000$ & Media $5$ destinatari per condivisa \\
+\texttt{Amicizia} & Associazione & $75.000$ & Media $30$ amici per utente \\
+\texttt{ModificaPlaylist} & Entità & $350.000$ & Creazioni e modifiche nel tempo \\
+\texttt{Recensione} & Entità & $250.000$ & Voti su elementi, album e playlist \\
+\bottomrule
+\end{longtable}
+
+\begin{longtable}{p{1.2cm} p{6.8cm} p{2.5cm} p{4.2cm}}
+\toprule
+\textbf{Cod.} & \textbf{Operazione} & \textbf{Tipo} & \textbf{Frequenza} \\
+\midrule
+\endhead
+\textbf{OP1} & Login utente con \texttt{username} e \texttt{password} & Lettura & $8.000$ / giorno \\
+\textbf{OP2} & Elenco elementi (audio e video insieme) con filtri opzionali e media voti & Lettura & $25.000$ / giorno \\
+\textbf{OP3} & Pubblicazione di un nuovo elemento multimediale & Scrittura & $600$ / giorno \\
+\textbf{OP4} & Consultazione album con conteggio elementi e voto medio & Lettura & $6.000$ / giorno \\
+\textbf{OP5} & Lettura del contenuto ordinato e dello storico modifiche di una playlist & Lettura & $15.000$ / giorno \\
+\textbf{OP6} & Aggiunta, spostamento o rimozione di un brano in playlist (con log modifica) & Scrittura & $3.000$ / giorno \\
+\textbf{OP7} & Inserimento di una recensione con verifica vincoli & Scrittura & $2.500$ / giorno \\
+\textbf{OP8} & Calcolo del report statistico dell'utente & Lettura & $2.000$ / giorno \\
+\bottomrule
+\end{longtable}
+
+\subsection{Motivazione delle scelte di ristrutturazione}
+\begin{enumerate}
+    \item \textbf{Accorpamento della generalizzazione su \texttt{ElementoMultimediale}:}
+    \texttt{ElementoAudio} ed \texttt{ElementoVideo} condividono esattamente gli stessi attributi e le stesse associazioni. Inoltre \textbf{OP2} e \textbf{OP5} leggono quasi sempre brani e video in un unico elenco. Accorpare le figlie nella tabella \texttt{elemento\_multimediale} con l'attributo discriminante \texttt{tipo IN ('audio', 'video')} evita \texttt{UNION} e non introduce campi \texttt{NULL}.
+
+    \item \textbf{Accorpamento della generalizzazione su \texttt{Playlist}:}
+    Anche le sottoclassi \texttt{PlaylistPrivata}, \texttt{PlaylistPubblica} e \texttt{PlaylistCondivisa} sono state accorpate in \texttt{playlist} tramite \texttt{tipo IN ('privata', 'pubblica', 'condivisa')}. In questo modo cambiare la visibilità di una playlist richiede un singolo \texttt{UPDATE} invece di spostare la riga tra tabelle diverse. Il vincolo che permette la condivisione solo per \texttt{tipo = 'condivisa'} viene poi gestito dai trigger \texttt{trg\_condivisa\_con} e \texttt{trg\_playlist\_tipo}.
+
+    \item \textbf{Scelta delle chiavi primarie:}
+    Per \texttt{utente}, \texttt{album}, \texttt{elemento\_multimediale}, \texttt{playlist}, \texttt{modifica\_playlist} e \texttt{recensione} è stata adottata una chiave primaria surrogata intera (\texttt{GENERATED ALWAYS AS IDENTITY}), più compatta nelle chiavi esterne rispetto a stringhe come \texttt{username} o coppie composte. Le chiavi naturali restano comunque protette da \texttt{UNIQUE(username)}, \texttt{UNIQUE(email)} e \texttt{UNIQUE(proprietario, nome)}.
+
+    \item \textbf{Traduzione dell'associazione ricorsiva \texttt{Amicizia}:}
+    Per rappresentare la simmetria senza duplicare le righe $(A, B)$ e $(B, A)$, la tabella \texttt{amicizia} impone \texttt{CHECK (utente1 < utente2)} con chiave primaria \texttt{(utente1, utente2)}. Lo stesso vincolo impedisce anche l'auto-amicizia ($A = A$).
+
+    \item \textbf{Gestione dell'arco esclusivo su \texttt{Recensione}:}
+    Invece di dividere le recensioni in tre tabelle separate con struttura identica, la tabella unica \texttt{recensione} mantiene tre chiavi esterne opzionali (\texttt{elemento}, \texttt{album}, \texttt{playlist}) soggette a un \texttt{CHECK} che impone esattamente un valore non nullo. Tre indici univoci parziali (\texttt{WHERE ... IS NOT NULL}) garantiscono che un utente non possa recensire due volte lo stesso contenuto.
+
+    \item \textbf{Analisi delle ridondanze e verifica di normalizzazione (BCNF):}
+    Non sono stati introdotti attributi ridondanti (come contatori o medie voti salvati in tabella): le aggregazioni vengono calcolate a domanda nelle funzioni SQL, evitando anomalie di aggiornamento. In tutte le 9 relazioni risultanti ogni determinante di dipendenza funzionale non banale è una superchiave (chiave primaria oppure chiave candidata \texttt{username}/\texttt{email} in \texttt{utente}, \texttt{(proprietario, nome)} in \texttt{playlist}), quindi lo schema è in \textbf{Forma Normale di Boyce-Codd (BCNF)}.
+\end{enumerate}
+
+\newpage
+\subsection{Diagramma delle classi UML ristrutturato}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    rbox/.style={rectangle, draw=unina, semithick, fill=white, rounded corners=2pt, font=\scriptsize\ttfamily, inner sep=5pt},
+    jbox/.style={rectangle, draw=uninamed, semithick, fill=uninasoft, rounded corners=2pt, font=\scriptsize\ttfamily, inner sep=5pt},
+    line/.style={semithick, draw=unina},
+    lbl/.style={font=\scriptsize\sffamily\color{textdark}}
+]
+
+    \node[jbox] (amicizia) at (-9.6, 8.8) {\umlbox{Amicizia}{+ \underline{utente1}: INT \{PK, FK\}\\+ \underline{utente2}: INT \{PK, FK\}\\+ data\_inizio: DATE\\\hline\multicolumn{1}{@{}l@{}}{\tiny CHECK (utente1 < utente2)}}{}};
+
+    \node[rbox] (utente) at (0, 8.8) {\umlbox{Utente}{+ \underline{id}: INT \{PK\}\\+ username: VARCHAR(30) \{UNIQUE\}\\+ email: VARCHAR(100) \{UNIQUE\}\\+ password\_hash: CHAR(64)\\+ nome: VARCHAR(50)\\+ cognome: VARCHAR(50)\\+ data\_registrazione: DATE}{}};
+
+    \node[jbox] (plcond) at (10.8, 9.0) {\umlbox{PlaylistCondivisaCon}{+ \underline{playlist}: INT \{PK, FK\}\\+ \underline{utente}: INT \{PK, FK\}}{}};
+
+    \node[jbox] (plelem) at (5.4, 5.2) {\umlbox{PlaylistElemento}{+ \underline{playlist}: INT \{PK, FK\}\\+ \underline{elemento}: INT \{PK, FK\}\\+ posizione: INT \{> 0\}\\+ data\_inserimento: TIMESTAMP}{}};
+
+    \node[rbox] (modpl) at (16.4, 5.2) {\umlbox{ModificaPlaylist}{+ \underline{id}: INT \{PK\}\\+ playlist: INT \{FK\}\\+ utente: INT \{FK\}\\+ azione: VARCHAR(150)\\+ data\_modifica: TIMESTAMP}{}};
+
+    \node[rbox] (album) at (-9.6, 1.2) {\umlbox{Album}{+ \underline{id}: INT \{PK\}\\+ titolo: VARCHAR(100)\\+ descrizione: TEXT [0..1]\\+ data\_creazione: DATE\\+ copertina: VARCHAR(255) [0..1]\\+ autore: INT \{FK\}}{}};
+
+    \node[rbox] (elem) at (0, 1.2) {\umlbox{ElementoMultimediale}{+ \underline{id}: INT \{PK\}\\+ titolo: VARCHAR(100)\\+ tipo: VARCHAR(5) \{'audio'|'video'\}\\+ durata\_sec: INT \{> 0\}\\+ descrizione: TEXT [0..1]\\+ data\_creazione: DATE\\+ copertina: VARCHAR(255) [0..1]\\+ autore: INT \{FK\}\\+ album: INT [0..1] \{FK\}}{}};
+
+    \node[rbox] (playlist) at (10.8, 1.2) {\umlbox{Playlist}{+ \underline{id}: INT \{PK\}\\+ nome: VARCHAR(100)\\+ tipo: VARCHAR(10)\\+ data\_creazione: DATE\\+ proprietario: INT \{FK\}\\\hline\multicolumn{1}{@{}l@{}}{\tiny UNIQUE (proprietario, nome)}}{}};
+
+    \node[rbox] (rec) at (0, -5.4) {\umlbox{Recensione}{+ \underline{id}: INT \{PK\}\\+ autore: INT \{FK\}\\+ punteggio: SMALLINT \{1..5\}\\+ testo: TEXT [0..1]\\+ data\_recensione: TIMESTAMP\\+ elemento: INT [0..1] \{FK\}\\+ album: INT [0..1] \{FK\}\\+ playlist: INT [0..1] \{FK\}\\\hline\multicolumn{1}{@{}l@{}}{\tiny CHECK (arco esclusivo elem/alb/pl)}}{}};
+
+    \draw[line] ([yshift=0.38cm]utente.west) -- ([yshift=0.38cm]amicizia.east)
+        node[pos=0.14, above, lbl]{1}
+        node[pos=0.78, above, lbl]{0..* (utente1)};
+    \draw[line] ([yshift=-0.38cm]utente.west) -- ([yshift=-0.38cm]amicizia.east)
+        node[pos=0.14, below, lbl]{1}
+        node[pos=0.78, below, lbl]{0..* (utente2)};
+
+    \draw[line] ([xshift=-2.6cm]utente.south) -- (-2.6, 5.8) -- (-9.6, 5.8) -- (album.north)
+        node[pos=0.82, left, lbl]{0..*};
+    \node[lbl, anchor=north east] at (-2.7, 6.9) {1};
+
+    \draw[line] ([xshift=-1.4cm]utente.south) -- (-1.4, 5.0) -- (-4.8, 5.0) -- (-4.8, -6.0) -- ([yshift=-0.6cm]rec.west);
+    \node[lbl, anchor=north east] at (-1.5, 6.9) {1};
+    \node[lbl, anchor=north east] at ([xshift=-0.2cm, yshift=-0.65cm]rec.west) {0..* (autore)};
+
+    \draw[line] (utente.south) -- (elem.north)
+        node[pos=0.15, right, lbl]{1}
+        node[pos=0.85, right, lbl]{0..*};
+
+    \draw[line] ([yshift=0.2cm]utente.east) -- (plcond.west)
+        node[pos=0.12, above, lbl]{1}
+        node[pos=0.86, above, lbl]{0..*};
+
+    \draw[line] ([xshift=1.8cm]utente.north) -- (1.8, 10.6) -- (16.4, 10.6) -- (modpl.north)
+        node[pos=0.82, right, lbl]{0..*};
+    \node[lbl, anchor=south west] at ([xshift=1.9cm]utente.north) {1};
+
+    \draw[line] ([yshift=-0.6cm]utente.east) -- (10.8, 8.2) -- (playlist.north)
+        node[pos=0.88, right, lbl]{0..*};
+    \node[lbl, anchor=south west] at ([xshift=0.2cm, yshift=-0.6cm]utente.east) {1};
+
+    \draw[line] ([yshift=0.35cm]playlist.east) -- (16.4, 1.55) -- (modpl.south)
+        node[pos=0.78, right, lbl]{0..*};
+    \node[lbl, anchor=south west] at ([xshift=0.15cm, yshift=0.35cm]playlist.east) {1};
+
+    \draw[line] ([yshift=-0.35cm]playlist.east) -- (20.0, 0.85) -- (20.0, 9.0) -- (plcond.east);
+    \node[lbl, anchor=north west] at ([xshift=0.15cm, yshift=-0.35cm]playlist.east) {1};
+    \node[lbl, anchor=south west] at ([xshift=0.15cm]plcond.east) {0..*};
+
+    \draw[line] (album.east) -- (elem.west)
+        node[pos=0.18, above, lbl]{0..1}
+        node[pos=0.82, above, lbl]{0..*};
+
+    \draw[line] ([yshift=0.9cm]elem.east) -- (5.4, 2.1) -- (plelem.south)
+        node[pos=0.78, left, lbl]{0..*};
+    \node[lbl, anchor=south west] at ([xshift=0.15cm, yshift=0.9cm]elem.east) {1};
+
+    \draw[line] ([xshift=-1.8cm]playlist.north) -- (9.0, 5.2) -- (plelem.east)
+        node[pos=0.70, above, lbl]{0..*};
+    \node[lbl, anchor=south east] at ([xshift=-1.9cm, yshift=0.1cm]playlist.north) {1};
+
+    \draw[line] (album.south) -- (-9.6, -5.0) -- ([yshift=0.4cm]rec.west)
+        node[pos=0.82, above, lbl]{0..*};
+    \node[lbl, anchor=north east] at ([xshift=-0.1cm, yshift=-0.2cm]album.south) {0..1};
+
+    \draw[line] (elem.south) -- (rec.north)
+        node[pos=0.22, right, lbl]{0..1}
+        node[pos=0.78, right, lbl]{0..*};
+
+    \draw[line] (playlist.south) -- (10.8, -5.4) -- (rec.east)
+        node[pos=0.85, above, lbl]{0..*};
+    \node[lbl, anchor=north west] at ([xshift=0.1cm, yshift=-0.2cm]playlist.south) {0..1};
+
+\end{tikzpicture}%
+}
+\caption{Diagramma delle classi UML ristrutturato.}
+\end{figure}
+
+\newpage
+\subsection{Dizionario delle classi, delle associazioni e dei vincoli}
+
+\subsubsection{Dizionario delle classi}
+\begin{longtable}{p{3.4cm} p{4.2cm} p{5.2cm} p{2.2cm}}
+\toprule
+\textbf{Classe / Tabella} & \textbf{Descrizione} & \textbf{Attributi e domini} & \textbf{Identificatori} \\
+\midrule
+\endhead
+\texttt{Utente} & Utente universitario registrato & \texttt{id} (INT), \texttt{username} (VARCHAR 30), \texttt{email} (VARCHAR 100), \texttt{password\_hash} (CHAR 64), \texttt{nome} (VARCHAR 50), \texttt{cognome} (VARCHAR 50), \texttt{data\_registrazione} (DATE) & PK: \texttt{id}\newline UQ: \texttt{username}\newline UQ: \texttt{email} \\
+\midrule
+\texttt{Album} & Raccolta di elementi dello stesso autore & \texttt{id} (INT), \texttt{titolo} (VARCHAR 100), \texttt{descrizione} (TEXT, opz.), \texttt{data\_creazione} (DATE), \texttt{copertina} (VARCHAR 255, opz.), \texttt{autore} (INT) & PK: \texttt{id} \\
+\midrule
+\texttt{ElementoMultimediale} & Contenuto audio o video pubblicato da un utente & \texttt{id} (INT), \texttt{titolo} (VARCHAR 100), \texttt{tipo} (\texttt{'audio'}|\texttt{'video'}), \texttt{durata\_sec} (INT $>0$), \texttt{descrizione} (TEXT, opz.), \texttt{data\_creazione} (DATE), \texttt{copertina} (VARCHAR 255, opz.), \texttt{autore} (INT), \texttt{album} (INT, opz.) & PK: \texttt{id} \\
+\midrule
+\texttt{Playlist} & Lista personalizzata di elementi & \texttt{id} (INT), \texttt{nome} (VARCHAR 100), \texttt{tipo} (\texttt{'privata'}|\texttt{'pubblica'}|\texttt{'condivisa'}), \texttt{data\_creazione} (DATE), \texttt{proprietario} (INT) & PK: \texttt{id}\newline UQ: \texttt{(proprietario, nome)} \\
+\midrule
+\texttt{ModificaPlaylist} & Voce dello storico modifiche di una playlist & \texttt{id} (INT), \texttt{playlist} (INT), \texttt{utente} (INT), \texttt{azione} (VARCHAR 150), \texttt{data\_modifica} (TIMESTAMP) & PK: \texttt{id} \\
+\midrule
+\texttt{Recensione} & Valutazione con punteggio ($1..5$) e commento & \texttt{id} (INT), \texttt{autore} (INT), \texttt{punteggio} (SMALLINT $1..5$), \texttt{testo} (TEXT, opz.), \texttt{data\_recensione} (TIMESTAMP), \texttt{elemento} (INT, opz.), \texttt{album} (INT, opz.), \texttt{playlist} (INT, opz.) & PK: \texttt{id}\newline UQ parziali su \texttt{(autore, bersaglio)} \\
+\bottomrule
+\end{longtable}
+
+\subsubsection{Dizionario delle associazioni}
+\begin{longtable}{p{3.6cm} p{4.2cm} p{3.2cm} p{4.0cm}}
+\toprule
+\textbf{Associazione / Tabella} & \textbf{Classi coinvolte e cardinalità} & \textbf{Attributi propri} & \textbf{Traduzione relazionale} \\
+\midrule
+\endhead
+\texttt{PlaylistElemento} & \texttt{Playlist} ($0..*$) $\leftrightarrow$ \texttt{ElementoMultimediale} ($0..*$) & \texttt{posizione} (INT $>0$),\newline \texttt{data\_inserimento} (TIMESTAMP) & Tabella ponte con PK \texttt{(playlist, elemento)} \\
+\midrule
+\texttt{PlaylistCondivisaCon} & \texttt{Playlist} ($0..*$) $\leftrightarrow$ \texttt{Utente} ($0..*$) & Nessuno & Tabella ponte con PK \texttt{(playlist, utente)} \\
+\midrule
+\texttt{Amicizia} & \texttt{Utente} ($0..*$) $\leftrightarrow$ \texttt{Utente} ($0..*$) & \texttt{data\_inizio} (DATE) & Tabella con PK \texttt{(utente1, utente2)} e \texttt{utente1 < utente2} \\
+\bottomrule
+\end{longtable}
+
+\subsubsection{Dizionario dei vincoli}
+\begin{longtable}{p{1.4cm} p{3.9cm} p{9.7cm}}
+\toprule
+\textbf{Cod.} & \textbf{Tabella} & \textbf{Descrizione e implementazione nel DBMS} \\
+\midrule
+\endhead
+\textbf{V1} & \texttt{utente} & Formato email valido: \texttt{CHECK (email LIKE '\%\_@\_\%')}; univocità di \texttt{username} ed \texttt{email}. \\
+\addlinespace
+\textbf{V2} & \texttt{elemento\_multimediale} & \texttt{tipo IN ('audio', 'video')} e durata strettamente positiva (\texttt{CHECK (durata\_sec > 0)}). \\
+\addlinespace
+\textbf{V3} & \texttt{elemento\_multimediale},\newline \texttt{album} & Un elemento può essere associato solo ad un album creato dallo stesso autore. Verificato dai trigger \textbf{\texttt{trg\_elemento\_album}} e \textbf{\texttt{trg\_album\_autore}}. \\
+\addlinespace
+\textbf{V4} & \texttt{playlist} & \texttt{tipo IN ('privata', 'pubblica', 'condivisa')}; lo stesso utente non può avere due playlist con lo stesso nome (\texttt{UNIQUE(proprietario, nome)}). \\
+\addlinespace
+\textbf{V5} & \texttt{playlist\_elemento} & Se \texttt{posizione} è \texttt{NULL} in inserimento, \textbf{\texttt{trg\_playlist\_posizione}} calcola $\max(\text{posizione}) + 1$; alla rimozione \textbf{\texttt{sp\_rimuovi\_da\_playlist}} ricompatta le posizioni successive; \textbf{\texttt{sp\_sposta\_in\_playlist}} aggiorna in modo coerente le posizioni intermedie. \\
+\addlinespace
+\textbf{V6} & \texttt{playlist\_condivisa\_con} & Solo le playlist \texttt{'condivisa'} possono avere destinatari e il proprietario non può condividere con se stesso (\textbf{\texttt{trg\_condivisa\_con}}). Cambiando tipo da \texttt{'condivisa'} a un altro tipo, \textbf{\texttt{trg\_playlist\_tipo}} cancella le condivisioni esistenti. \\
+\addlinespace
+\textbf{V7} & \texttt{amicizia} & Irriflessività e simmetria canonica tramite \texttt{CHECK (utente1 < utente2)} e ordinamento \texttt{LEAST/GREATEST} in \textbf{\texttt{sp\_crea\_amicizia}}. \\
+\addlinespace
+\textbf{V8} & \texttt{recensione} & Punteggio tra 1 e 5, esattamente un bersaglio non nullo (\texttt{ck\_recensione\_un\_bersaglio}) e divieto di recensioni duplicate dello stesso utente sullo stesso bersaglio (\texttt{ux\_recensione\_*}). \\
+\addlinespace
+\textbf{V9} & \texttt{recensione} & Divieto di recensire i propri contenuti, divieto di recensire playlist private e controllo destinatario sulle playlist condivise (\textbf{\texttt{trg\_recensione}}). \\
+\addlinespace
+\textbf{V10} & \texttt{modifica\_playlist},\newline \texttt{playlist\_elemento} & Una playlist può essere modificata solo dal proprietario o da un utente che sia contemporaneamente presente in \texttt{playlist\_condivisa\_con} per una playlist \texttt{'condivisa'} e amico del proprietario in \texttt{amicizia} (\textbf{\texttt{fn\_puo\_modificare\_playlist}}, \textbf{\texttt{trg\_modifica\_playlist}} e procedure di modifica). \\
+\bottomrule
+\end{longtable}
+
+\subsection{Schema logico relazionale}
+Le chiavi primarie sono \underline{sottolineate}, gli attributi opzionali sono indicati con l'asterisco ($^*$) e le chiavi esterne sono elencate sotto ciascuna relazione con la relativa politica \texttt{ON DELETE}.
+
+\begin{itemize}[leftmargin=0.8cm]
+    \item \textbf{UTENTE}(\underline{id}, username, email, password\_hash, nome, cognome, data\_registrazione)
+    \begin{itemize}[label=--]
+        \item \texttt{UNIQUE(username)}, \texttt{UNIQUE(email)}
+    \end{itemize}
+
+    \item \textbf{ALBUM}(\underline{id}, titolo, descrizione$^*$, data\_creazione, copertina$^*$, autore)
+    \begin{itemize}[label=--]
+        \item $\text{autore} \xrightarrow{\text{FK}} \text{UTENTE(id) ON DELETE CASCADE}$
+    \end{itemize}
+
+    \item \textbf{ELEMENTO\_MULTIMEDIALE}(\underline{id}, titolo, tipo, durata\_sec, descrizione$^*$, data\_creazione, copertina$^*$, autore, album$^*$)
+    \begin{itemize}[label=--]
+        \item $\text{autore} \xrightarrow{\text{FK}} \text{UTENTE(id) ON DELETE CASCADE}$
+        \item $\text{album} \xrightarrow{\text{FK}} \text{ALBUM(id) ON DELETE SET NULL}$
+    \end{itemize}
+
+    \item \textbf{PLAYLIST}(\underline{id}, nome, tipo, data\_creazione, proprietario)
+    \begin{itemize}[label=--]
+        \item \texttt{UNIQUE(proprietario, nome)}
+        \item $\text{proprietario} \xrightarrow{\text{FK}} \text{UTENTE(id) ON DELETE CASCADE}$
+    \end{itemize}
+
+    \item \textbf{PLAYLIST\_ELEMENTO}(\underline{playlist, elemento}, posizione, data\_inserimento)
+    \begin{itemize}[label=--]
+        \item $\text{playlist} \xrightarrow{\text{FK}} \text{PLAYLIST(id) ON DELETE CASCADE}$
+        \item $\text{elemento} \xrightarrow{\text{FK}} \text{ELEMENTO\_MULTIMEDIALE(id) ON DELETE CASCADE}$
+    \end{itemize}
+
+    \item \textbf{PLAYLIST\_CONDIVISA\_CON}(\underline{playlist, utente})
+    \begin{itemize}[label=--]
+        \item $\text{playlist} \xrightarrow{\text{FK}} \text{PLAYLIST(id) ON DELETE CASCADE}$
+        \item $\text{utente} \xrightarrow{\text{FK}} \text{UTENTE(id) ON DELETE CASCADE}$
+    \end{itemize}
+
+    \item \textbf{AMICIZIA}(\underline{utente1, utente2}, data\_inizio)
+    \begin{itemize}[label=--]
+        \item $\text{utente1} \xrightarrow{\text{FK}} \text{UTENTE(id) ON DELETE CASCADE}$
+        \item $\text{utente2} \xrightarrow{\text{FK}} \text{UTENTE(id) ON DELETE CASCADE}$
+    \end{itemize}
+
+    \item \textbf{MODIFICA\_PLAYLIST}(\underline{id}, playlist, utente, azione, data\_modifica)
+    \begin{itemize}[label=--]
+        \item $\text{playlist} \xrightarrow{\text{FK}} \text{PLAYLIST(id) ON DELETE CASCADE}$
+        \item $\text{utente} \xrightarrow{\text{FK}} \text{UTENTE(id) ON DELETE CASCADE}$
+    \end{itemize}
+
+    \item \textbf{RECENSIONE}(\underline{id}, autore, punteggio, testo$^*$, data\_recensione, elemento$^*$, album$^*$, playlist$^*$)
+    \begin{itemize}[label=--]
+        \item $\text{autore} \xrightarrow{\text{FK}} \text{UTENTE(id) ON DELETE CASCADE}$
+        \item $\text{elemento} \xrightarrow{\text{FK}} \text{ELEMENTO\_MULTIMEDIALE(id) ON DELETE CASCADE}$
+        \item $\text{album} \xrightarrow{\text{FK}} \text{ALBUM(id) ON DELETE CASCADE}$
+        \item $\text{playlist} \xrightarrow{\text{FK}} \text{PLAYLIST(id) ON DELETE CASCADE}$
+    \end{itemize}
+\end{itemize}
+
+\newpage
+\section{Schema Fisico in PostgreSQL}
+
+\subsection{Struttura SQL delle tabelle e degli indici}
+Tutti gli oggetti risiedono nello schema dedicato \texttt{unimulticloud}. Le password non vengono salvate in chiaro ma come hash esadecimale \textbf{SHA-256} calcolato direttamente in PostgreSQL tramite \texttt{encode(sha256(convert\_to(p\_password, 'UTF8')), 'hex')}. Oltre agli indici univoci parziali su \texttt{recensione}, sono stati definiti cinque indici B-Tree sulle colonne usate più di frequente in \texttt{JOIN}, \texttt{WHERE} e \texttt{ORDER BY}.
+
+\begin{lstlisting}[style=sqlstyle, caption={Creazione delle tabelle e degli indici in PostgreSQL.}]
+DROP SCHEMA IF EXISTS unimulticloud CASCADE;
+CREATE SCHEMA unimulticloud;
+SET search_path TO unimulticloud;
+
+CREATE TABLE utente (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    username VARCHAR(30) NOT NULL UNIQUE,
+    email VARCHAR(100) NOT NULL UNIQUE CHECK (email LIKE '%_@_%'),
+    password_hash CHAR(64) NOT NULL,
+    nome VARCHAR(50) NOT NULL,
+    cognome VARCHAR(50) NOT NULL,
+    data_registrazione DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+CREATE TABLE album (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    titolo VARCHAR(100) NOT NULL,
+    descrizione TEXT,
+    data_creazione DATE NOT NULL DEFAULT CURRENT_DATE,
+    copertina VARCHAR(255),
+    autore INT NOT NULL REFERENCES utente(id) ON DELETE CASCADE
+);
+
+CREATE TABLE elemento_multimediale (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    titolo VARCHAR(100) NOT NULL,
+    tipo VARCHAR(5) NOT NULL CHECK (tipo IN ('audio', 'video')),
+    durata_sec INT NOT NULL CHECK (durata_sec > 0),
+    descrizione TEXT,
+    data_creazione DATE NOT NULL DEFAULT CURRENT_DATE,
+    copertina VARCHAR(255),
+    autore INT NOT NULL REFERENCES utente(id) ON DELETE CASCADE,
+    album INT REFERENCES album(id) ON DELETE SET NULL
+);
+
+CREATE TABLE playlist (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    tipo VARCHAR(10) NOT NULL DEFAULT 'privata'
+        CHECK (tipo IN ('privata', 'pubblica', 'condivisa')),
+    data_creazione DATE NOT NULL DEFAULT CURRENT_DATE,
+    proprietario INT NOT NULL REFERENCES utente(id) ON DELETE CASCADE,
+    UNIQUE (proprietario, nome)
+);
+
+CREATE TABLE playlist_elemento (
+    playlist INT NOT NULL REFERENCES playlist(id) ON DELETE CASCADE,
+    elemento INT NOT NULL REFERENCES elemento_multimediale(id) ON DELETE CASCADE,
+    posizione INT NOT NULL CHECK (posizione > 0),
+    data_inserimento TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (playlist, elemento)
+);
+
+CREATE TABLE playlist_condivisa_con (
+    playlist INT NOT NULL REFERENCES playlist(id) ON DELETE CASCADE,
+    utente INT NOT NULL REFERENCES utente(id) ON DELETE CASCADE,
+    PRIMARY KEY (playlist, utente)
+);
+
+CREATE TABLE amicizia (
+    utente1 INT NOT NULL REFERENCES utente(id) ON DELETE CASCADE,
+    utente2 INT NOT NULL REFERENCES utente(id) ON DELETE CASCADE,
+    data_inizio DATE NOT NULL DEFAULT CURRENT_DATE,
+    PRIMARY KEY (utente1, utente2),
+    CONSTRAINT ck_amicizia_ordine CHECK (utente1 < utente2)
+);
+
+CREATE TABLE modifica_playlist (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    playlist INT NOT NULL REFERENCES playlist(id) ON DELETE CASCADE,
+    utente INT NOT NULL REFERENCES utente(id) ON DELETE CASCADE,
+    azione VARCHAR(150) NOT NULL,
+    data_modifica TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE recensione (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    autore INT NOT NULL REFERENCES utente(id) ON DELETE CASCADE,
+    punteggio SMALLINT NOT NULL CHECK (punteggio BETWEEN 1 AND 5),
+    testo TEXT,
+    data_recensione TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    elemento INT REFERENCES elemento_multimediale(id) ON DELETE CASCADE,
+    album INT REFERENCES album(id) ON DELETE CASCADE,
+    playlist INT REFERENCES playlist(id) ON DELETE CASCADE,
+    CONSTRAINT ck_recensione_un_bersaglio CHECK (
+        (elemento IS NOT NULL AND album IS NULL AND playlist IS NULL) OR
+        (elemento IS NULL AND album IS NOT NULL AND playlist IS NULL) OR
+        (elemento IS NULL AND album IS NULL AND playlist IS NOT NULL)
+    )
+);
+
+CREATE UNIQUE INDEX ux_recensione_elemento ON recensione (autore, elemento) WHERE elemento IS NOT NULL;
+CREATE UNIQUE INDEX ux_recensione_album ON recensione (autore, album) WHERE album IS NOT NULL;
+CREATE UNIQUE INDEX ux_recensione_playlist ON recensione (autore, playlist) WHERE playlist IS NOT NULL;
+
+CREATE INDEX ix_elemento_autore ON elemento_multimediale (autore);
+CREATE INDEX ix_elemento_album ON elemento_multimediale (album);
+CREATE INDEX ix_recensione_elem ON recensione (elemento);
+CREATE INDEX ix_playlist_prop ON playlist (proprietario);
+CREATE INDEX ix_modifica_playlist ON modifica_playlist (playlist, data_modifica DESC);
+\end{lstlisting}
+
+\subsection{Trigger SQL (PL/pgSQL)}
+I vincoli di integrità che coinvolgono più tabelle sono implementati tramite sette trigger in PL/pgSQL:
+
+\begin{lstlisting}[style=sqlstyle, caption={Trigger di verifica dei vincoli di dominio.}]
+-- T1: un elemento può essere associato solo a un album dello stesso autore
+CREATE FUNCTION fn_trg_elemento_album() RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.album IS NOT NULL
+       AND (SELECT autore FROM album WHERE id = NEW.album) <> NEW.autore THEN
+        RAISE EXCEPTION 'L''elemento "%" può appartenere solo ad album dello stesso autore', NEW.titolo;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_elemento_album
+BEFORE INSERT OR UPDATE OF album, autore ON elemento_multimediale
+FOR EACH ROW EXECUTE FUNCTION fn_trg_elemento_album();
+
+-- T1b: blocca il cambio autore su un album che contiene elementi di altri utenti
+CREATE FUNCTION fn_trg_album_autore() RETURNS TRIGGER AS $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM elemento_multimediale
+               WHERE album = NEW.id AND autore <> NEW.autore) THEN
+        RAISE EXCEPTION 'L''album % contiene elementi di altri autori', NEW.id;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_album_autore
+BEFORE UPDATE OF autore ON album
+FOR EACH ROW EXECUTE FUNCTION fn_trg_album_autore();
+
+-- T2: assegna automaticamente la posizione in coda se non specificata
+CREATE FUNCTION fn_trg_playlist_posizione() RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.posizione IS NULL THEN
+        NEW.posizione := COALESCE((SELECT MAX(posizione) FROM playlist_elemento
+                                   WHERE playlist = NEW.playlist), 0) + 1;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_playlist_posizione
+BEFORE INSERT ON playlist_elemento
+FOR EACH ROW EXECUTE FUNCTION fn_trg_playlist_posizione();
+
+-- T3: condivisioni ammesse solo per playlist 'condivisa' e mai verso il proprietario
+CREATE FUNCTION fn_trg_condivisa_con() RETURNS TRIGGER AS $$
+DECLARE
+    v_tipo VARCHAR(10);
+    v_proprietario INT;
+BEGIN
+    SELECT tipo, proprietario INTO v_tipo, v_proprietario FROM playlist WHERE id = NEW.playlist;
+    IF v_tipo <> 'condivisa' THEN
+        RAISE EXCEPTION 'La playlist % non è di tipo condivisa', NEW.playlist;
+    END IF;
+    IF NEW.utente = v_proprietario THEN
+        RAISE EXCEPTION 'Il proprietario non può essere destinatario della propria playlist';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_condivisa_con
+BEFORE INSERT OR UPDATE ON playlist_condivisa_con
+FOR EACH ROW EXECUTE FUNCTION fn_trg_condivisa_con();
+
+-- T3b: rimozione automatica delle condivisioni se la playlist cambia tipo
+CREATE FUNCTION fn_trg_playlist_tipo() RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.tipo <> 'condivisa' THEN
+        DELETE FROM playlist_condivisa_con WHERE playlist = NEW.id;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_playlist_tipo
+AFTER UPDATE OF tipo ON playlist
+FOR EACH ROW EXECUTE FUNCTION fn_trg_playlist_tipo();
+
+-- T4: regole sulle recensioni (niente auto-recensioni, verifica visibilità playlist)
+CREATE FUNCTION fn_trg_recensione() RETURNS TRIGGER AS $$
+DECLARE
+    v_proprietario INT;
+    v_tipo VARCHAR(10);
+BEGIN
+    IF NEW.elemento IS NOT NULL THEN
+        SELECT autore INTO v_proprietario FROM elemento_multimediale WHERE id = NEW.elemento;
+    ELSIF NEW.album IS NOT NULL THEN
+        SELECT autore INTO v_proprietario FROM album WHERE id = NEW.album;
+    ELSE
+        SELECT proprietario, tipo INTO v_proprietario, v_tipo FROM playlist WHERE id = NEW.playlist;
+        IF v_tipo = 'privata' THEN
+            RAISE EXCEPTION 'Le playlist private non possono essere recensite';
+        END IF;
+        IF v_tipo = 'condivisa' AND NOT EXISTS (
+               SELECT 1 FROM playlist_condivisa_con
+               WHERE playlist = NEW.playlist AND utente = NEW.autore)
+           AND v_proprietario <> NEW.autore THEN
+            RAISE EXCEPTION 'La playlist condivisa non è accessibile a questo utente';
+        END IF;
+    END IF;
+
+    IF v_proprietario = NEW.autore THEN
+        RAISE EXCEPTION 'Non è possibile recensire i propri contenuti';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_recensione
+BEFORE INSERT OR UPDATE ON recensione
+FOR EACH ROW EXECUTE FUNCTION fn_trg_recensione();
+
+-- Funzione di controllo permessi di modifica (proprietario o amico su condivisa)
+CREATE FUNCTION fn_puo_modificare_playlist(p_utente INT, p_playlist INT)
+RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM playlist p
+        WHERE p.id = p_playlist
+          AND (
+              p.proprietario = p_utente
+              OR (
+                  p.tipo = 'condivisa'
+                  AND EXISTS (
+                      SELECT 1 FROM playlist_condivisa_con c
+                      WHERE c.playlist = p.id AND c.utente = p_utente
+                  )
+                  AND EXISTS (
+                      SELECT 1 FROM amicizia a
+                      WHERE a.utente1 = LEAST(p.proprietario, p_utente)
+                        AND a.utente2 = GREATEST(p.proprietario, p_utente)
+                  )
+              )
+          )
+    );
+$$;
+
+-- T5: solo proprietario o amici abilitati possono inserire voci in modifica_playlist
+CREATE FUNCTION fn_trg_modifica_playlist() RETURNS TRIGGER AS $$
+BEGIN
+    IF NOT fn_puo_modificare_playlist(NEW.utente, NEW.playlist) THEN
+        RAISE EXCEPTION 'Solo il proprietario o un amico abilitato sulla playlist condivisa può modificarla';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_modifica_playlist
+BEFORE INSERT OR UPDATE ON modifica_playlist
+FOR EACH ROW EXECUTE FUNCTION fn_trg_modifica_playlist();
+\end{lstlisting}
+
+\subsection{Funzioni e stored procedure SQL}
+L'applicativo Java non esegue mai interrogazioni o modifiche dirette sulle tabelle: ogni operazione passa attraverso le 15 funzioni (\texttt{fn\_*}) e le 11 stored procedure (\texttt{sp\_*}) riportate di seguito.
+
+\begin{lstlisting}[style=sqlstyle, caption={Funzioni e stored procedure per l'accesso e la gestione dei dati.}]
+-- Autenticazione
+CREATE FUNCTION fn_autentica(p_username VARCHAR, p_password VARCHAR)
+RETURNS TABLE (id INT, username VARCHAR, nome VARCHAR, cognome VARCHAR)
+LANGUAGE sql STABLE AS $$
+    SELECT u.id, u.username, u.nome, u.cognome
+    FROM utente u
+    WHERE u.username = p_username
+      AND u.password_hash = encode(sha256(convert_to(p_password, 'UTF8')), 'hex');
+$$;
+
+-- Elementi multimediali e album
+CREATE FUNCTION fn_carica_elemento(p_autore INT, p_titolo VARCHAR, p_tipo VARCHAR,
+                                   p_durata INT, p_descrizione TEXT,
+                                   p_copertina VARCHAR, p_album INT)
+RETURNS INT LANGUAGE plpgsql AS $$
+DECLARE
+    v_id INT;
+BEGIN
+    INSERT INTO elemento_multimediale (titolo, tipo, durata_sec, descrizione, copertina, autore, album)
+    VALUES (p_titolo, p_tipo, p_durata, p_descrizione, p_copertina, p_autore, p_album)
+    RETURNING id INTO v_id;
+    RETURN v_id;
+END;
+$$;
+
+CREATE PROCEDURE sp_assegna_album(p_utente INT, p_elemento INT, p_album INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM elemento_multimediale WHERE id = p_elemento AND autore = p_utente) THEN
+        RAISE EXCEPTION 'Solo l''autore può modificare l''elemento';
+    END IF;
+    UPDATE elemento_multimediale SET album = p_album WHERE id = p_elemento;
+END;
+$$;
+
+CREATE FUNCTION fn_elenco_elementi(p_utente INT, p_autore INT DEFAULT NULL,
+                                   p_tipo_playlist VARCHAR DEFAULT NULL)
+RETURNS TABLE (id INT, titolo VARCHAR, tipo VARCHAR, durata_sec INT, descrizione TEXT,
+               data_creazione DATE, autore_id INT, autore_username VARCHAR,
+               album_titolo VARCHAR, media_punteggio NUMERIC, n_recensioni BIGINT)
+LANGUAGE sql STABLE AS $$
+    SELECT e.id, e.titolo, e.tipo, e.durata_sec, e.descrizione, e.data_creazione,
+           u.id, u.username, a.titolo,
+           ROUND(AVG(r.punteggio), 2), COUNT(r.id)
+    FROM elemento_multimediale e
+    JOIN utente u ON u.id = e.autore
+    LEFT JOIN album a ON a.id = e.album
+    LEFT JOIN recensione r ON r.elemento = e.id
+    WHERE (p_autore IS NULL OR e.autore = p_autore)
+      AND (p_tipo_playlist IS NULL OR EXISTS (
+            SELECT 1
+            FROM playlist_elemento pe
+            JOIN playlist p ON p.id = pe.playlist
+            WHERE pe.elemento = e.id
+              AND p.tipo = p_tipo_playlist
+              AND (p.tipo = 'pubblica'
+                   OR p.proprietario = p_utente
+                   OR EXISTS (SELECT 1 FROM playlist_condivisa_con c
+                              WHERE c.playlist = p.id AND c.utente = p_utente))))
+    GROUP BY e.id, u.id, a.id
+    ORDER BY e.titolo;
+$$;
+
+CREATE FUNCTION fn_crea_album(p_autore INT, p_titolo VARCHAR, p_descrizione TEXT, p_copertina VARCHAR)
+RETURNS INT LANGUAGE plpgsql AS $$
+DECLARE
+    v_id INT;
+BEGIN
+    INSERT INTO album (titolo, descrizione, copertina, autore)
+    VALUES (p_titolo, p_descrizione, p_copertina, p_autore)
+    RETURNING id INTO v_id;
+    RETURN v_id;
+END;
+$$;
+
+CREATE FUNCTION fn_elenco_album(p_autore INT DEFAULT NULL)
+RETURNS TABLE (id INT, titolo VARCHAR, descrizione TEXT, data_creazione DATE,
+               autore_id INT, autore_username VARCHAR, n_elementi BIGINT, media_punteggio NUMERIC)
+LANGUAGE sql STABLE AS $$
+    SELECT a.id, a.titolo, a.descrizione, a.data_creazione, u.id, u.username,
+           (SELECT COUNT(*) FROM elemento_multimediale e WHERE e.album = a.id),
+           (SELECT ROUND(AVG(r.punteggio), 2) FROM recensione r WHERE r.album = a.id)
+    FROM album a
+    JOIN utente u ON u.id = a.autore
+    WHERE p_autore IS NULL OR a.autore = p_autore
+    ORDER BY a.titolo;
+$$;
+
+-- Playlist, collaborazione e storico modifiche
+CREATE FUNCTION fn_crea_playlist(p_proprietario INT, p_nome VARCHAR, p_tipo VARCHAR)
+RETURNS INT LANGUAGE plpgsql AS $$
+DECLARE
+    v_id INT;
+BEGIN
+    INSERT INTO playlist (nome, tipo, proprietario)
+    VALUES (p_nome, p_tipo, p_proprietario)
+    RETURNING id INTO v_id;
+    INSERT INTO modifica_playlist (playlist, utente, azione)
+    VALUES (v_id, p_proprietario, 'Creazione playlist');
+    RETURN v_id;
+END;
+$$;
+
+CREATE FUNCTION fn_playlist_proprie(p_utente INT)
+RETURNS TABLE (id INT, nome VARCHAR, tipo VARCHAR, data_creazione DATE, n_elementi BIGINT,
+               ultima_modifica_utente VARCHAR, ultima_modifica_data TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT p.id, p.nome, p.tipo, p.data_creazione,
+           (SELECT COUNT(*) FROM playlist_elemento pe WHERE pe.playlist = p.id),
+           (SELECT u.username FROM modifica_playlist m JOIN utente u ON u.id = m.utente
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1),
+           (SELECT m.data_modifica FROM modifica_playlist m
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1)
+    FROM playlist p
+    WHERE p.proprietario = p_utente
+    ORDER BY p.nome;
+$$;
+
+CREATE FUNCTION fn_playlist_modificabili(p_utente INT)
+RETURNS TABLE (id INT, nome VARCHAR, tipo VARCHAR, data_creazione DATE, n_elementi BIGINT,
+               ultima_modifica_utente VARCHAR, ultima_modifica_data TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT p.id,
+           CASE WHEN p.proprietario = p_utente THEN p.nome
+                ELSE p.nome || ' (@' || u.username || ')' END,
+           p.tipo, p.data_creazione,
+           (SELECT COUNT(*) FROM playlist_elemento pe WHERE pe.playlist = p.id),
+           (SELECT um.username FROM modifica_playlist m JOIN utente um ON um.id = m.utente
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1),
+           (SELECT m.data_modifica FROM modifica_playlist m
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1)
+    FROM playlist p
+    JOIN utente u ON u.id = p.proprietario
+    WHERE fn_puo_modificare_playlist(p_utente, p.id)
+    ORDER BY (p.proprietario = p_utente) DESC, p.nome;
+$$;
+
+CREATE FUNCTION fn_contenuto_playlist(p_playlist INT)
+RETURNS TABLE (elemento_id INT, posizione INT, titolo VARCHAR, tipo VARCHAR,
+               durata_sec INT, autore_username VARCHAR)
+LANGUAGE sql STABLE AS $$
+    SELECT e.id, pe.posizione, e.titolo, e.tipo, e.durata_sec, u.username
+    FROM playlist_elemento pe
+    JOIN elemento_multimediale e ON e.id = pe.elemento
+    JOIN utente u ON u.id = e.autore
+    WHERE pe.playlist = p_playlist
+    ORDER BY pe.posizione;
+$$;
+
+CREATE PROCEDURE sp_aggiungi_a_playlist(p_utente INT, p_playlist INT, p_elemento INT)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_titolo VARCHAR(100);
+BEGIN
+    IF NOT fn_puo_modificare_playlist(p_utente, p_playlist) THEN
+        RAISE EXCEPTION 'Solo il proprietario o un amico abilitato sulla playlist condivisa può modificare la playlist';
+    END IF;
+    IF EXISTS (SELECT 1 FROM playlist_elemento WHERE playlist = p_playlist AND elemento = p_elemento) THEN
+        RAISE EXCEPTION 'L''elemento è già presente nella playlist';
+    END IF;
+    SELECT titolo INTO v_titolo FROM elemento_multimediale WHERE id = p_elemento;
+    INSERT INTO playlist_elemento (playlist, elemento, posizione) VALUES (p_playlist, p_elemento, NULL);
+    INSERT INTO modifica_playlist (playlist, utente, azione)
+    VALUES (p_playlist, p_utente, 'Aggiunto: ' || v_titolo);
+END;
+$$;
+
+CREATE PROCEDURE sp_rimuovi_da_playlist(p_utente INT, p_playlist INT, p_elemento INT)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_pos INT;
+    v_titolo VARCHAR(100);
+BEGIN
+    IF NOT fn_puo_modificare_playlist(p_utente, p_playlist) THEN
+        RAISE EXCEPTION 'Solo il proprietario o un amico abilitato sulla playlist condivisa può modificare la playlist';
+    END IF;
+    SELECT titolo INTO v_titolo FROM elemento_multimediale WHERE id = p_elemento;
+    DELETE FROM playlist_elemento
+    WHERE playlist = p_playlist AND elemento = p_elemento
+    RETURNING posizione INTO v_pos;
+    IF v_pos IS NOT NULL THEN
+        UPDATE playlist_elemento SET posizione = posizione - 1
+        WHERE playlist = p_playlist AND posizione > v_pos;
+        INSERT INTO modifica_playlist (playlist, utente, azione)
+        VALUES (p_playlist, p_utente, 'Rimosso: ' || v_titolo);
+    END IF;
+END;
+$$;
+
+CREATE PROCEDURE sp_sposta_in_playlist(p_utente INT, p_playlist INT, p_elemento INT, p_nuova_pos INT)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_vecchia_pos INT;
+    v_max_pos INT;
+    v_titolo VARCHAR(100);
+BEGIN
+    IF NOT fn_puo_modificare_playlist(p_utente, p_playlist) THEN
+        RAISE EXCEPTION 'Solo il proprietario o un amico abilitato sulla playlist condivisa può modificare la playlist';
+    END IF;
+    SELECT posizione INTO v_vecchia_pos
+    FROM playlist_elemento
+    WHERE playlist = p_playlist AND elemento = p_elemento;
+    IF v_vecchia_pos IS NULL THEN
+        RAISE EXCEPTION 'L''elemento selezionato non è presente nella playlist';
+    END IF;
+    SELECT MAX(posizione) INTO v_max_pos FROM playlist_elemento WHERE playlist = p_playlist;
+    IF p_nuova_pos < 1 OR p_nuova_pos > v_max_pos OR p_nuova_pos = v_vecchia_pos THEN
+        RETURN;
+    END IF;
+    IF p_nuova_pos < v_vecchia_pos THEN
+        UPDATE playlist_elemento SET posizione = posizione + 1
+        WHERE playlist = p_playlist AND posizione >= p_nuova_pos AND posizione < v_vecchia_pos;
+    ELSE
+        UPDATE playlist_elemento SET posizione = posizione - 1
+        WHERE playlist = p_playlist AND posizione > v_vecchia_pos AND posizione <= p_nuova_pos;
+    END IF;
+    UPDATE playlist_elemento SET posizione = p_nuova_pos
+    WHERE playlist = p_playlist AND elemento = p_elemento;
+    SELECT titolo INTO v_titolo FROM elemento_multimediale WHERE id = p_elemento;
+    INSERT INTO modifica_playlist (playlist, utente, azione)
+    VALUES (p_playlist, p_utente, 'Spostato in pos. ' || p_nuova_pos || ': ' || v_titolo);
+END;
+$$;
+
+CREATE PROCEDURE sp_modifica_playlist(p_utente INT, p_playlist INT, p_nome VARCHAR, p_tipo VARCHAR)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM playlist WHERE id = p_playlist AND proprietario = p_utente) THEN
+        RAISE EXCEPTION 'Solo il proprietario può modificare nome e visibilità della playlist';
+    END IF;
+    UPDATE playlist SET nome = p_nome, tipo = p_tipo WHERE id = p_playlist;
+    INSERT INTO modifica_playlist (playlist, utente, azione)
+    VALUES (p_playlist, p_utente, 'Modificata playlist (' || p_nome || ', ' || p_tipo || ')');
+END;
+$$;
+
+CREATE FUNCTION fn_modifiche_playlist(p_playlist INT)
+RETURNS TABLE (utente_username VARCHAR, azione VARCHAR, data_modifica TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT u.username, m.azione, m.data_modifica
+    FROM modifica_playlist m
+    JOIN utente u ON u.id = m.utente
+    WHERE m.playlist = p_playlist
+    ORDER BY m.data_modifica DESC, m.id DESC;
+$$;
+
+CREATE PROCEDURE sp_elimina_playlist(p_utente INT, p_playlist INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM playlist WHERE id = p_playlist AND proprietario = p_utente) THEN
+        RAISE EXCEPTION 'Solo il proprietario può eliminare la playlist';
+    END IF;
+    DELETE FROM playlist WHERE id = p_playlist;
+END;
+$$;
+
+CREATE PROCEDURE sp_condividi_playlist(p_utente INT, p_playlist INT, p_destinatario INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM playlist WHERE id = p_playlist AND proprietario = p_utente) THEN
+        RAISE EXCEPTION 'Solo il proprietario può condividere la playlist';
+    END IF;
+    INSERT INTO playlist_condivisa_con (playlist, utente) VALUES (p_playlist, p_destinatario)
+    ON CONFLICT DO NOTHING;
+END;
+$$;
+
+CREATE FUNCTION fn_playlist_visibili(p_utente INT)
+RETURNS TABLE (id INT, nome VARCHAR, tipo VARCHAR, proprietario_username VARCHAR,
+               n_elementi BIGINT, media_punteggio NUMERIC, collaborativa BOOLEAN,
+               ultima_modifica_utente VARCHAR, ultima_modifica_data TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT p.id, p.nome, p.tipo, u.username,
+           (SELECT COUNT(*) FROM playlist_elemento pe WHERE pe.playlist = p.id),
+           (SELECT ROUND(AVG(r.punteggio), 2) FROM recensione r WHERE r.playlist = p.id),
+           fn_puo_modificare_playlist(p_utente, p.id),
+           (SELECT um.username FROM modifica_playlist m JOIN utente um ON um.id = m.utente
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1),
+           (SELECT m.data_modifica FROM modifica_playlist m
+            WHERE m.playlist = p.id ORDER BY m.data_modifica DESC, m.id DESC LIMIT 1)
+    FROM playlist p
+    JOIN utente u ON u.id = p.proprietario
+    WHERE p.proprietario <> p_utente
+      AND (p.tipo = 'pubblica'
+           OR (p.tipo = 'condivisa' AND EXISTS (SELECT 1 FROM playlist_condivisa_con c
+                                                WHERE c.playlist = p.id AND c.utente = p_utente)))
+    ORDER BY p.nome;
+$$;
+
+-- Amicizie, recensioni e report
+CREATE PROCEDURE sp_crea_amicizia(p_a INT, p_b INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF p_a = p_b THEN
+        RAISE EXCEPTION 'Un utente non può essere amico di se stesso';
+    END IF;
+    INSERT INTO amicizia (utente1, utente2) VALUES (LEAST(p_a, p_b), GREATEST(p_a, p_b))
+    ON CONFLICT DO NOTHING;
+END;
+$$;
+
+CREATE FUNCTION fn_amici(p_utente INT)
+RETURNS TABLE (id INT, username VARCHAR, nome VARCHAR, cognome VARCHAR, data_inizio DATE)
+LANGUAGE sql STABLE AS $$
+    SELECT u.id, u.username, u.nome, u.cognome, a.data_inizio
+    FROM amicizia a
+    JOIN utente u ON u.id = CASE WHEN a.utente1 = p_utente THEN a.utente2 ELSE a.utente1 END
+    WHERE p_utente IN (a.utente1, a.utente2)
+    ORDER BY u.username;
+$$;
+
+CREATE PROCEDURE sp_rimuovi_amicizia(p_a INT, p_b INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM amicizia WHERE utente1 = LEAST(p_a, p_b) AND utente2 = GREATEST(p_a, p_b);
+END;
+$$;
+
+CREATE PROCEDURE sp_recensisci_elemento(p_utente INT, p_elemento INT, p_punteggio INT, p_testo TEXT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO recensione (autore, punteggio, testo, elemento)
+    VALUES (p_utente, p_punteggio, p_testo, p_elemento);
+END;
+$$;
+
+CREATE PROCEDURE sp_recensisci_album(p_utente INT, p_album INT, p_punteggio INT, p_testo TEXT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO recensione (autore, punteggio, testo, album)
+    VALUES (p_utente, p_punteggio, p_testo, p_album);
+END;
+$$;
+
+CREATE PROCEDURE sp_recensisci_playlist(p_utente INT, p_playlist INT, p_punteggio INT, p_testo TEXT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO recensione (autore, punteggio, testo, playlist)
+    VALUES (p_utente, p_punteggio, p_testo, p_playlist);
+END;
+$$;
+
+CREATE FUNCTION fn_recensioni_elemento(p_elemento INT)
+RETURNS TABLE (autore_username VARCHAR, punteggio SMALLINT, testo TEXT, data_recensione TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT u.username, r.punteggio, r.testo, r.data_recensione
+    FROM recensione r JOIN utente u ON u.id = r.autore
+    WHERE r.elemento = p_elemento ORDER BY r.data_recensione DESC;
+$$;
+
+CREATE FUNCTION fn_recensioni_album(p_album INT)
+RETURNS TABLE (autore_username VARCHAR, punteggio SMALLINT, testo TEXT, data_recensione TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT u.username, r.punteggio, r.testo, r.data_recensione
+    FROM recensione r JOIN utente u ON u.id = r.autore
+    WHERE r.album = p_album ORDER BY r.data_recensione DESC;
+$$;
+
+CREATE FUNCTION fn_recensioni_playlist(p_playlist INT)
+RETURNS TABLE (autore_username VARCHAR, punteggio SMALLINT, testo TEXT, data_recensione TIMESTAMP)
+LANGUAGE sql STABLE AS $$
+    SELECT u.username, r.punteggio, r.testo, r.data_recensione
+    FROM recensione r JOIN utente u ON u.id = r.autore
+    WHERE r.playlist = p_playlist ORDER BY r.data_recensione DESC;
+$$;
+
+CREATE FUNCTION fn_report_utente(p_utente INT)
+RETURNS TABLE (n_brani BIGINT, n_album BIGINT, n_playlist BIGINT, media_recensioni NUMERIC)
+LANGUAGE sql STABLE AS $$
+    SELECT (SELECT COUNT(*) FROM elemento_multimediale WHERE autore = p_utente),
+           (SELECT COUNT(*) FROM album WHERE autore = p_utente),
+           (SELECT COUNT(*) FROM playlist WHERE proprietario = p_utente),
+           COALESCE((SELECT ROUND(COUNT(r.id)::NUMERIC / NULLIF(COUNT(DISTINCT e.id), 0), 2)
+                     FROM elemento_multimediale e
+                     LEFT JOIN recensione r ON r.elemento = e.id
+                     WHERE e.autore = p_utente), 0);
+$$;
+
+CREATE FUNCTION fn_elenco_utenti()
+RETURNS TABLE (id INT, username VARCHAR)
+LANGUAGE sql STABLE AS $$
+    SELECT id, username FROM utente ORDER BY username;
+$$;
+\end{lstlisting}
+
+\subsection{Popolamento iniziale del database}
+La parte finale dello script \texttt{unimulticloud.sql} inserisce un dataset di prova che copre tutti i casi d'uso previsti dalla traccia:
+\begin{itemize}
+    \item \textbf{6 utenti} (\texttt{mario.rossi}, \texttt{giulia.verdi}, \texttt{luca.bianchi}, \texttt{sara.neri}, \texttt{paolo.esposito}, \texttt{anna.russo}), tutti con password \texttt{password} salvata in SHA-256;
+    \item \textbf{4 album} e \textbf{16 elementi multimediali} (10 audio e 6 video, alcuni associati ad album e altri singoli);
+    \item \textbf{8 playlist} di tutte e tre le tipologie (\textit{private}, \textit{pubbliche} e \textit{condivise}), con condivisioni attive verso utenti amici e relativo storico iniziale in \texttt{modifica\_playlist};
+    \item \textbf{7 relazioni di amicizia} create tramite \texttt{CALL sp\_crea\_amicizia} e \textbf{34 recensioni} distribuite su elementi, album e playlist.
+\end{itemize}
+
+\end{document}

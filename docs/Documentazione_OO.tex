@@ -1,0 +1,1194 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,shapes.geometric,arrows.meta,calc,fit,backgrounds}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{hyperref}
+
+\definecolor{unina}{HTML}{1B3A6B}
+\definecolor{uninamed}{HTML}{2F5597}
+\definecolor{uninasoft}{HTML}{EEF3FA}
+\definecolor{bglight}{HTML}{F6F7FB}
+\definecolor{bordercol}{HTML}{D0D7E2}
+\definecolor{textdark}{HTML}{1F2330}
+\definecolor{textmuted}{HTML}{667085}
+
+% Colori dell'interfaccia JavaFX usati nei mock-up
+\definecolor{appaccent}{HTML}{5B5BD6}
+\definecolor{appaccentdark}{HTML}{4A4AC2}
+\definecolor{appaccentsoft}{HTML}{ECEBFF}
+\definecolor{badgeaudio}{HTML}{0E8F80}
+\definecolor{badgeaudiobg}{HTML}{E6F6F3}
+\definecolor{badgevideo}{HTML}{B86A0B}
+\definecolor{badgevideobg}{HTML}{FFF1E0}
+\definecolor{goldstar}{HTML}{E8A317}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=unina,
+    urlcolor=uninamed,
+    pdftitle={Documentazione Programmazione Object-Oriented - UninaMultiCloud},
+    pdfauthor={Gruppo OOBD2526\_XX}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{textmuted}{\small UninaMultiCloud - Documentazione Object-Oriented}}
+\fancyhead[R]{\textcolor{textmuted}{\small A.A. 2025/2026}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\section}{\Large\bfseries\color{unina}}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\bfseries\color{textdark}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{uninamed}}{\thesubsubsection}{0.6em}{}
+
+\lstdefinestyle{javastyle}{
+    language=Java,
+    basicstyle=\ttfamily\footnotesize\color{textdark},
+    keywordstyle=\bfseries\color{unina},
+    stringstyle=\color{badgeaudio},
+    commentstyle=\itshape\color{textmuted},
+    backgroundcolor=\color{bglight},
+    frame=single,
+    rulecolor=\color{bordercol},
+    numbers=left,
+    numberstyle=\tiny\color{textmuted},
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b,
+    literate=
+        {à}{{\`a}}1 {è}{{\`e}}1 {é}{{\'e}}1 {ì}{{\`i}}1
+        {ò}{{\`o}}1 {ù}{{\`u}}1 {À}{{\`A}}1 {È}{{\`E}}1
+}
+
+\newcommand{\umlcard}[4]{%
+    \begin{tabular}{@{}l@{}}
+        \multicolumn{1}{@{}c@{}}{\texttt{#1}}\\
+        \multicolumn{1}{@{}c@{}}{\textbf{#2}}\\\hline
+        #3\\\hline
+        #4
+    \end{tabular}%
+}
+\newcommand{\umlcardnoattr}[3]{%
+    \begin{tabular}{@{}l@{}}
+        \multicolumn{1}{@{}c@{}}{\texttt{#1}}\\
+        \multicolumn{1}{@{}c@{}}{\textbf{#2}}\\\hline
+        #3
+    \end{tabular}%
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.0cm}
+    {\scshape\Large Università degli Studi di Napoli Federico II \par}
+    \vspace{0.25cm}
+    {\scshape\large Scuola Politecnica e delle Scienze di Base\\Corso di Laurea in Informatica \par}
+    \vspace{1.8cm}
+
+    \rule{\textwidth}{0.8pt}
+    \vspace{0.7cm}
+    {\Huge\bfseries\color{unina} UninaMultiCloud \par}
+    \vspace{0.35cm}
+    {\Large\color{textdark} Documentazione di Progettazione Object-Oriented \par}
+    \vspace{0.25cm}
+    {\normalsize\color{textmuted} Traccia 1: Applicativo JavaFX per la gestione e condivisione di contenuti multimediali \par}
+    \vspace{0.7cm}
+    \rule{\textwidth}{0.8pt}
+
+    \vspace{1.8cm}
+    \begin{tabular}{rl}
+        \textbf{Insegnamento:} & Programmazione Object-Oriented \\
+        \textbf{Codice Gruppo:} & \texttt{OOBD2526\_XX} \\
+        \textbf{Componenti:} & Cognome Nome (Matr. N8600XXXX) \\
+                             & Cognome Nome (Matr. N8600XXXX) \\
+                             & Cognome Nome (Matr. N8600XXXX) \\[4pt]
+        \textbf{Stack tecnologico:} & Java 17, JavaFX 21, JDBC, PostgreSQL 14+ \\
+        \textbf{Architettura:} & Entity-Boundary-Control (EBC) \\
+        \textbf{Repository Git:} & \url{https://github.com/SpacebornYu/UninaMultiCloud}
+    \end{tabular}
+
+    \vfill
+    {\small Anno Accademico 2025/2026 \par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Introduzione e Analisi dei Requisiti}
+
+\subsection{Obiettivo del progetto}
+\textbf{UninaMultiCloud} è un'applicazione desktop pensata per gli utenti dell'università, che permette di pubblicare e organizzare contenuti multimediali (\textit{audio} e \textit{video}) autoprodotti. Il programma è scritto in \textbf{Java 17} usando \textbf{JavaFX 21} per l'interfaccia grafica e \textbf{JDBC} per collegarsi a un database relazionale \textbf{PostgreSQL}.
+
+La struttura del codice segue la separazione \textbf{Entity-Boundary-Control (EBC)}. Le viste grafiche non contengono query SQL né logica di validazione complessa: si occupano soltanto di raccogliere gli input dell'utente, mostrare i dati e segnalare gli errori. I controller fanno da ponte tra interfaccia e base di dati invocando esclusivamente funzioni (\texttt{fn\_*}) e stored procedure (\texttt{sp\_*}) definite in PostgreSQL, mentre le entità sono modellate come \texttt{record} immutabili di Java 17.
+
+\subsection{Requisiti funzionali coperti}
+Seguendo la specifica della Traccia 1 (inclusa la parte aggiuntiva per i gruppi da 3 membri), l'applicativo realizza le seguenti funzionalità:
+\begin{enumerate}[label=\textbf{RF\arabic*.}, leftmargin=1.2cm]
+    \item \textbf{Autenticazione:} accesso con \textit{username} e \textit{password} verificati sul database pre-popolato, più scorciatoie nella schermata di login per testare rapidamente gli account di prova.
+    \item \textbf{Caricamento elementi multimediali:} inserimento di nuovi brani audio o video specificando titolo, tipo, durata in minuti e secondi, descrizione, eventuale percorso copertina e album di appartenenza (limitato agli album creati dallo stesso utente).
+    \item \textbf{Consultazione e filtro del catalogo:} tabella completa degli elementi caricati sulla piattaforma con filtro per \textbf{autore}, filtro per \textbf{tipologia di playlist} (\textit{privata}, \textit{pubblica}, \textit{condivisa}, calcolato sulle sole playlist accessibili all'utente loggato) e ricerca testuale immediata su titolo, autore o album.
+    \item \textbf{Gestione album:} creazione di nuovi album, visualizzazione degli album filtrabile per autore, consultazione dei brani contenuti nell'album selezionato, assegnazione o rimozione dei propri elementi dall'album.
+    \item \textbf{Gestione playlist personali:} creazione, modifica di nome e visibilità (\textit{privata}, \textit{pubblica}, \textit{condivisa}), eliminazione della playlist, inserimento di elementi dal catalogo, riordino delle tracce (\textit{Sposta su} / \textit{Sposta giù}) e rimozione con aggiornamento automatico delle posizioni.
+    \item \textbf{Condivisione, collaborazione tra amici e storico modifiche (extra 3 membri):} condivisione di una playlist con altri utenti; sezione dedicata alle playlist altrui (pubbliche o condivise) dove gli utenti amici del proprietario possono aggiungere, spostare e rimuovere brani nelle playlist condivise; sezione dedicata allo \textbf{Storico modifiche} che mostra in ordine cronologico chi ha effettuato ogni operazione e in quale data e ora.
+    \item \textbf{Relazioni di amicizia:} elenco dei propri amici con data di inizio, elenco degli altri utenti registrati con possibilità di stringere nuove amicizie o rimuoverne di esistenti.
+    \item \textbf{Recensioni:} consultazione e inserimento di valutazioni (punteggio da 1 a 5 stelle e commento opzionale) per singoli elementi multimediali, album e playlist accessibili, con controllo nel database contro auto-recensioni e duplicati.
+    \item \textbf{Report utente e grafico:} riepilogo con numero di brani pubblicati, numero di album creati, numero di playlist possedute e media delle recensioni ricevute sui propri contenuti, rappresentato graficamente tramite \texttt{BarChart} di JavaFX.
+\end{enumerate}
+
+\subsection{Controllo di versione}
+Lo sviluppo del codice sorgente, dello script SQL e della documentazione è tracciato con \textbf{Git} sul repository pubblico GitHub:
+\begin{center}
+    \fcolorbox{bordercol}{bglight}{\parbox{0.85\textwidth}{\centering\vspace{5pt}
+    \textbf{Repository GitHub del progetto:}\\
+    \url{https://github.com/SpacebornYu/UninaMultiCloud}
+    \vspace{5pt}}}
+\end{center}
+
+\newpage
+\section{Architettura Entity-Boundary-Control (EBC)}
+
+\subsection{Suddivisione in package}
+Il progetto è composto da \textbf{31 classi Java} distribuite nei tre package previsti dall'euristica EBC sotto la radice \texttt{it.unina.multicloud}:
+\begin{itemize}
+    \item \texttt{it.unina.multicloud.boundary} (\textbf{13 classi}): finestra principale, schermate delle singole sezioni, pannello recensioni, logo vettoriale e classe di utilità \texttt{Ui}.
+    \item \texttt{it.unina.multicloud.control} (\textbf{7 classi}): i sei controller applicativi divisi per area funzionale e la classe \texttt{Database} che gestisce connessioni e chiamate JDBC.
+    \item \texttt{it.unina.multicloud.entity} (\textbf{11 record}): classi immutabili che trasportano i dati letti dal database verso l'interfaccia grafica.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    layer/.style={rectangle, rounded corners=6pt, draw=unina, thick, fill=uninasoft, minimum width=4.8cm, minimum height=2.0cm, align=center, font=\small\bfseries},
+    arr/.style={-{Stealth[length=2.8mm,width=2mm]}, thick, color=unina}
+]
+    \node[layer, fill=white] (boundary) {
+        \textcolor{uninamed}{\texttt{<<boundary>>}}\\
+        \textbf{it.unina.multicloud.boundary}\\[3pt]
+        {\scriptsize\normalfont 13 classi JavaFX}\\
+        {\scriptsize\normalfont (Viste, modali e utilità UI)}
+    };
+
+    \node[layer, right=3.2cm of boundary] (control) {
+        \textcolor{uninamed}{\texttt{<<control>>}}\\
+        \textbf{it.unina.multicloud.control}\\[3pt]
+        {\scriptsize\normalfont 7 classi Controller}\\
+        {\scriptsize\normalfont (Logica d'uso e JDBC)}
+    };
+
+    \node[layer, fill=white, right=3.2cm of control] (entity) {
+        \textcolor{uninamed}{\texttt{<<entity>>}}\\
+        \textbf{it.unina.multicloud.entity}\\[3pt]
+        {\scriptsize\normalfont 11 Record immutabili}\\
+        {\scriptsize\normalfont (Modello del dominio)}
+    };
+
+    \node[layer, fill=bglight, draw=textmuted, minimum width=7.4cm, minimum height=1.5cm, below=1.9cm of control] (db) {
+        \textcolor{textdark}{\textbf{PostgreSQL 14+ (schema \texttt{unimulticloud})}}\\[2pt]
+        {\scriptsize\normalfont Funzioni (\texttt{fn\_*}), procedure (\texttt{sp\_*}) e trigger (\texttt{trg\_*})}
+    };
+
+    \draw[arr, <->] (boundary.east) -- node[above, font=\scriptsize\bfseries]{invoca / aggiorna} (control.west);
+    \draw[arr] (control.east) -- node[above, font=\scriptsize\bfseries]{istanzia} (entity.west);
+    \draw[arr, dashed] (boundary.north) to[bend left=18] node[above, font=\scriptsize\bfseries]{legge dati} (entity.north);
+    \draw[arr, <->] (control.south) -- node[right=4pt, font=\scriptsize\bfseries]{JDBC (\texttt{SELECT fn\_*} / \texttt{CALL sp\_*})} (db.north);
+\end{tikzpicture}%
+}
+\caption{Organizzazione dei package secondo il pattern EBC.}
+\end{figure}
+
+\subsection{Flusso delle chiamate}
+Ogni operazione avviata dall'utente attraversa i livelli nello stesso modo:
+\begin{enumerate}
+    \item Una classe del package \texttt{boundary} (ad esempio \texttt{ElementiView} o \texttt{PlaylistView}) raccoglie l'evento dell'utente, controlla che i campi obbligatori non siano vuoti e chiama il metodo opportuno del controller.
+    \item Il controller nel package \texttt{control} chiama \texttt{Database.select()}, \texttt{Database.selectInt()} o \texttt{Database.call()} passando i parametri tramite \texttt{PreparedStatement}.
+    \item Per le letture, il \texttt{ResultSet} viene convertito riga per riga in un \texttt{record} del package \texttt{entity} tramite \texttt{Database.RowMapper<T>} e restituito alla vista che aggiorna la \texttt{TableView}.
+    \item Se PostgreSQL rifiuta un'operazione per violazione di un vincolo di dominio (es. auto-recensione o utente non abilitato a modificare una playlist), l'eccezione \texttt{PSQLException} viene intercettata e mostrata all'utente con il testo restituito dal trigger tramite \texttt{Ui.errore()}.
+\end{enumerate}
+
+\newpage
+\section{Diagramma delle Classi di Design (EBC)}
+
+Per mantenere i diagrammi leggibili pur mostrando tutte le 31 classi con attributi, metodi e dipendenze, il modello di design è suddiviso in una vista d'insieme e tre viste di dettaglio per sottosistema:
+\begin{itemize}
+    \item \textbf{Figura 2:} panoramica di tutte le 31 classi EBC e delle relazioni tra i livelli;
+    \item \textbf{Figura 3:} sottosistema di autenticazione, navigazione e utilità (\texttt{App}, \texttt{LoginView}, \texttt{MainView}, \texttt{Logo}, \texttt{Ui}, \texttt{AuthController}, \texttt{Database}, \texttt{Utente});
+    \item \textbf{Figura 4:} sottosistema catalogo elementi, album e report (\texttt{ElementiView}, \texttt{AlbumView}, \texttt{ReportView}, \texttt{ContenutiController}, \texttt{ReportController} e relativi record);
+    \item \textbf{Figura 5:} sottosistema playlist, storico modifiche, amicizie e recensioni (\texttt{PlaylistView}, \texttt{PlaylistAltruiView}, \texttt{StoricoModificheView}, \texttt{AmiciView}, \texttt{RecensioniDialog}, relativi controller e record).
+\end{itemize}
+
+\subsection{Vista complessiva delle 31 classi EBC}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    boxb/.style={rectangle, rounded corners=3pt, draw=uninamed, semithick, fill=white, minimum width=3.8cm, minimum height=0.9cm, align=center, font=\scriptsize\ttfamily},
+    boxc/.style={rectangle, rounded corners=3pt, draw=unina, semithick, fill=uninasoft, minimum width=4.2cm, minimum height=0.98cm, align=center, font=\scriptsize\ttfamily},
+    boxe/.style={rectangle, rounded corners=3pt, draw=textdark, semithick, fill=bglight, minimum width=4.1cm, minimum height=0.82cm, align=center, font=\scriptsize\ttfamily},
+    assoc/.style={-{Stealth[length=2.2mm]}, semithick, color=unina},
+    dep/.style={-{Stealth[open,length=2.2mm]}, dashed, semithick, color=textmuted}
+]
+
+    \node[font=\small\bfseries\color{uninamed}] at (2.9, 14.5) {BOUNDARY (\texttt{boundary})};
+    \node[font=\small\bfseries\color{unina}] at (12.8, 14.5) {CONTROL (\texttt{control})};
+    \node[font=\small\bfseries\color{textdark}] at (20.6, 14.5) {ENTITY (\texttt{entity})};
+
+    % Boundary colonna sinistra
+    \node[boxb] (app)       at (0.0, 13.0) {<<boundary>>\\\textbf{App}};
+    \node[boxb] (loginview) at (0.0, 11.2) {<<boundary>>\\\textbf{LoginView}};
+    \node[boxb] (mainview)  at (0.0,  9.0) {<<boundary>>\\\textbf{MainView}};
+    \node[boxb] (logo)      at (0.0,  6.8) {<<boundary>>\\\textbf{Logo}};
+    \node[boxb] (ui)        at (0.0,  4.6) {<<boundary>>\\\textbf{Ui}};
+    \node[boxb] (recdlg)    at (0.0,  2.4) {<<boundary>>\\\textbf{RecensioniDialog}};
+
+    % Boundary colonna destra (7 sezioni)
+    \node[boxb] (elemview)    at (5.8, 12.2) {<<boundary>>\\\textbf{ElementiView}};
+    \node[boxb] (albview)     at (5.8, 10.4) {<<boundary>>\\\textbf{AlbumView}};
+    \node[boxb] (plview)      at (5.8,  8.6) {<<boundary>>\\\textbf{PlaylistView}};
+    \node[boxb] (plaltview)   at (5.8,  6.8) {<<boundary>>\\\textbf{PlaylistAltruiView}};
+    \node[boxb] (storicoview) at (5.8,  5.0) {<<boundary>>\\\textbf{StoricoModificheView}};
+    \node[boxb] (amiciview)   at (5.8,  3.2) {<<boundary>>\\\textbf{AmiciView}};
+    \node[boxb] (repview)     at (5.8,  1.4) {<<boundary>>\\\textbf{ReportView}};
+
+    % Control
+    \node[boxc] (authctrl)  at (12.8, 13.4) {<<control>>\\\textbf{AuthController}};
+    \node[boxc] (contctrl)  at (12.8, 11.2) {<<control>>\\\textbf{ContenutiController}};
+    \node[boxc] (plctrl)    at (12.8,  9.0) {<<control>>\\\textbf{PlaylistController}};
+    \node[boxc] (recctrl)   at (12.8,  6.8) {<<control>>\\\textbf{RecensioneController}};
+    \node[boxc] (amicictrl) at (12.8,  4.6) {<<control>>\\\textbf{AmiciziaController}};
+    \node[boxc] (repctrl)   at (12.8,  2.4) {<<control>>\\\textbf{ReportController}};
+    \node[boxc] (db)        at (12.8,  0.2) {<<control>>\\\textbf{Database}};
+
+    % Entity (11 record)
+    \node[boxe] (utente)    at (20.6, 13.4) {<<entity>>\\\textbf{Utente}};
+    \node[boxe] (utenteref) at (20.6, 12.1) {<<entity>>\\\textbf{UtenteRef}};
+    \node[boxe] (elem)      at (20.6, 10.8) {<<entity>>\\\textbf{ElementoMultimediale}};
+    \node[boxe] (album)     at (20.6,  9.5) {<<entity>>\\\textbf{Album}};
+    \node[boxe] (playlist)  at (20.6,  8.2) {<<entity>>\\\textbf{Playlist}};
+    \node[boxe] (plvis)     at (20.6,  6.9) {<<entity>>\\\textbf{PlaylistVisibile}};
+    \node[boxe] (vocepl)    at (20.6,  5.6) {<<entity>>\\\textbf{VocePlaylist}};
+    \node[boxe] (modpl)     at (20.6,  4.3) {<<entity>>\\\textbf{ModificaPlaylist}};
+    \node[boxe] (rec)       at (20.6,  3.0) {<<entity>>\\\textbf{Recensione}};
+    \node[boxe] (amico)     at (20.6,  1.7) {<<entity>>\\\textbf{Amico}};
+    \node[boxe] (report)    at (20.6,  0.4) {<<entity>>\\\textbf{Report}};
+
+    % Relazioni interne a Boundary
+    \draw[dep] (app.south) -- (loginview.north);
+    \draw[dep] (app.west) -- ++(-0.6,0) |- (mainview.west);
+    \draw[dep] (loginview.west) -- ++(-0.35,0) |- (logo.west);
+    \draw[dep] (mainview.west) -- ++(-0.35,0) |- ([yshift=0.15cm]logo.west);
+
+    % MainView verso le 7 sezioni
+    \draw[assoc] (mainview.east) -- (3.0, 9.0) |- (elemview.west);
+    \draw[assoc] (mainview.east) -- (3.0, 9.0) |- (albview.west);
+    \draw[assoc] (mainview.east) -- (3.0, 9.0) |- (plview.west);
+    \draw[assoc] (mainview.east) -- (3.0, 9.0) |- (plaltview.west);
+    \draw[assoc] (mainview.east) -- (3.0, 9.0) |- (storicoview.west);
+    \draw[assoc] (mainview.east) -- (3.0, 9.0) |- (amiciview.west);
+    \draw[assoc] (mainview.east) -- (3.0, 9.0) |- (repview.west);
+
+    % LoginView -> AuthController
+    \draw[assoc] (loginview.east) -- (2.4, 11.2) -- (2.4, 13.4) -- (authctrl.west);
+
+    % Viste -> Controller
+    \draw[assoc] ([yshift=0.18cm]elemview.east) -- (9.4, 12.38) |- ([yshift=0.22cm]contctrl.west);
+    \draw[assoc] (elemview.east) -- (8.9, 12.2) |- ([yshift=0.22cm]plctrl.west);
+    \draw[assoc] ([yshift=-0.18cm]elemview.east) -- (8.4, 12.02) |- ([yshift=0.22cm]recctrl.west);
+
+    \draw[assoc] ([yshift=0.15cm]albview.east) -- (9.4, 10.55) |- ([yshift=0.05cm]contctrl.west);
+    \draw[assoc] ([yshift=-0.15cm]albview.east) -- (8.4, 10.25) |- ([yshift=0.06cm]recctrl.west);
+
+    \draw[assoc] ([yshift=0.18cm]plview.east) -- (9.4, 8.78) |- ([yshift=-0.12cm]contctrl.west);
+    \draw[assoc] (plview.east) -- (8.9, 8.6) |- ([yshift=0.05cm]plctrl.west);
+    \draw[assoc] ([yshift=-0.18cm]plview.east) -- (8.4, 8.42) |- ([yshift=-0.10cm]recctrl.west);
+
+    \draw[assoc] ([yshift=0.18cm]plaltview.east) -- (9.4, 6.98) |- ([yshift=-0.26cm]contctrl.west);
+    \draw[assoc] (plaltview.east) -- (8.9, 6.8) |- ([yshift=-0.12cm]plctrl.west);
+    \draw[assoc] ([yshift=-0.18cm]plaltview.east) -- (8.4, 6.62) |- ([yshift=-0.24cm]recctrl.west);
+
+    \draw[assoc] (storicoview.east) -- (8.9, 5.0) |- ([yshift=-0.26cm]plctrl.west);
+
+    \draw[assoc] ([yshift=0.15cm]amiciview.east) -- (9.4, 3.35) |- ([yshift=-0.36cm]contctrl.west);
+    \draw[assoc] ([yshift=-0.15cm]amiciview.east) -- (8.4, 3.05) |- (amicictrl.west);
+
+    \draw[assoc] (repview.east) -- (8.4, 1.4) |- (repctrl.west);
+
+    % Ui -> Database (messaggi eccezioni SQL)
+    \draw[dep] (ui.west) -- (-2.5, 4.6) -- (-2.5, 0.2) -- (db.west);
+
+    % Controller -> Database
+    \draw[dep] ([yshift=-0.2cm]authctrl.west)  -- (10.0, 13.2) |- ([yshift=0.2cm]db.west);
+    \draw[dep] ([yshift=-0.2cm]contctrl.west)  -- (10.0, 11.0) |- ([yshift=0.2cm]db.west);
+    \draw[dep] ([yshift=-0.2cm]plctrl.west)    -- (10.0,  8.8) |- ([yshift=0.2cm]db.west);
+    \draw[dep] ([yshift=-0.2cm]recctrl.west)   -- (10.0,  6.6) |- ([yshift=0.2cm]db.west);
+    \draw[dep] ([yshift=-0.2cm]amicictrl.west) -- (10.0,  4.4) |- ([yshift=0.2cm]db.west);
+    \draw[dep] (repctrl.south) -- (db.north);
+
+    % Controller -> Entity
+    \draw[dep] (authctrl.east) -- (utente.west);
+    \draw[dep] ([yshift=0.2cm]contctrl.east)  -- (16.7, 11.4) |- (utenteref.west);
+    \draw[dep] (contctrl.east)                -- (16.7, 11.2) |- (elem.west);
+    \draw[dep] ([yshift=-0.2cm]contctrl.east) -- (16.7, 11.0) |- (album.west);
+    \draw[dep] ([yshift=0.24cm]plctrl.east)   -- (16.7,  9.24) |- (playlist.west);
+    \draw[dep] ([yshift=0.08cm]plctrl.east)   -- (16.7,  9.08) |- (plvis.west);
+    \draw[dep] ([yshift=-0.08cm]plctrl.east)  -- (16.7,  8.92) |- (vocepl.west);
+    \draw[dep] ([yshift=-0.24cm]plctrl.east)  -- (16.7,  8.76) |- (modpl.west);
+    \draw[dep] (recctrl.east)                 -- (16.7,  6.8) |- (rec.west);
+    \draw[dep] (amicictrl.east)               -- (16.7,  4.6) |- (amico.west);
+    \draw[dep] (repctrl.east)                 -- (16.7,  2.4) |- (report.west);
+
+\end{tikzpicture}%
+}
+\caption{Vista architetturale completa delle 31 classi secondo l'euristica EBC.}
+\end{figure}
+
+\newpage
+\subsection{Diagrammi di dettaglio con attributi e metodi}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    umlclass/.style={rectangle, draw=unina, semithick, fill=white, rounded corners=3pt, font=\scriptsize\ttfamily, inner sep=5pt},
+    boundarybox/.style={umlclass, fill=white, draw=uninamed},
+    controlbox/.style={umlclass, fill=uninasoft, draw=unina},
+    entitybox/.style={umlclass, fill=bglight, draw=textdark},
+    dep/.style={-{Stealth[open,length=2.4mm]}, dashed, semithick, color=textmuted},
+    assoc/.style={-{Stealth[length=2.4mm]}, semithick, color=unina}
+]
+
+    \node[boundarybox, anchor=north west] (app) at (0,0) {\umlcard{<<boundary>>}{App}{\textasciitilde{} STILE: String}{+ start(stage: Stage): void\\\textasciitilde{} mostraLogin(stage: Stage): void\\\textasciitilde{} mostraPrincipale(stage: Stage, u: Utente): void\\+ main(args: String[]): void}};
+
+    \node[boundarybox, below=1.1cm of app.south west, anchor=north west] (main) {\umlcard{<<boundary>>}{MainView}{- area: StackPane\\- titoloPagina: Label\\- descrizionePagina: Label}{\textasciitilde{} MainView(stage: Stage, utente: Utente)\\- mostra(s: Sezione): void}};
+
+    \node[boundarybox, below=1.1cm of main.south west, anchor=north west] (ui) {\umlcard{<<boundary>>}{Ui}{- radice: StackPane}{\textasciitilde{} registraRadice(r: StackPane): void\\\textasciitilde{} bottone / titolo / campo(testo: String)\\\textasciitilde{} errore(e: Exception) / info(msg: String): void\\\textasciitilde{} mostraPannello(titolo, nodo, largh): void\\\textasciitilde{} mostraModale(titolo, nodo, ok, onOk): void\\\textasciitilde{} conferma(titolo, msg, ok, onOk): void\\\textasciitilde{} scelta(titolo, sub, opzioni, onOk): void\\\textasciitilde{} toast(msg) / scuoti(n) / dissolvi(n): void\\\textasciitilde{} tabella() / colonna(...) / colonnaBadge(...)\\\textasciitilde{} colonnaVoto(...): TableColumn<S,String>}};
+
+    \node[fit=(app)(main)(ui), inner sep=0pt] (col1) {};
+
+    \node[boundarybox, right=2.4cm of col1.north east, anchor=north west] (login) {\umlcard{<<boundary>>}{LoginView}{- auth: AuthController}{\textasciitilde{} LoginView(stage: Stage)\\- pannelloBrand(): StackPane\\- pannelloForm(stage: Stage): StackPane\\- mostra(errore: Label, testo: String): void\\- nascondi(errore: Label): void}};
+
+    \node[boundarybox, below=1.2cm of login.south west, anchor=north west] (logo) {\umlcardnoattr{<<boundary>>}{Logo}{\textasciitilde{} Logo(dimensione: double)\\\textasciitilde{} Logo(dimensione: double, invertito: boolean)\\- barra(x: double, h: double, inv: boolean): Rectangle}};
+
+    \node[fit=(login)(logo), inner sep=0pt] (col2) {};
+
+    \node[controlbox, right=2.4cm of col2.north east, anchor=north west] (auth) {\umlcardnoattr{<<control>>}{AuthController}{+ login(user: String, pass: String): Optional<Utente>}};
+
+    \node[controlbox, below=1.3cm of auth.south west, anchor=north west] (db) {\umlcard{<<control>>}{Database}{- DEFAULT\_URL\_5432 / 5431: String\\- USER / PASSWORD / activeUrl: String}{- connect(): Connection\\- bind(ps: PreparedStatement, params: Object[]): void\\+ select(sql, mapper: RowMapper<T>, params...): List<T>\\+ call(sql: String, params: Object...): void\\+ selectInt(sql: String, params: Object...): int\\+ messaggio(e: Exception): String}};
+
+    \node[entitybox, below=1.3cm of db.south west, anchor=north west] (utente) {\umlcard{<<entity>>}{Utente (record)}{+ id: int\\+ username: String\\+ nome: String\\+ cognome: String}{+ toString(): String}};
+
+    \draw[dep]   (app.south)   -- (main.north);
+    \draw[dep]   (main.south)  -- (ui.north);
+    \draw[dep]   (app.east)    -- (app.east -| login.west);
+    \draw[dep]   (login.south) -- (logo.north);
+    \draw[assoc] (login.east)  -- (login.east -| auth.west);
+    \draw[dep]   (auth.south)  -- (db.north);
+    \draw[dep]   (ui.east)     -- ++(1.2,0) |- (db.west);
+    \draw[dep]   (auth.east)   -- ++(0.9,0) |- (utente.east);
+
+\end{tikzpicture}%
+}
+\caption{Dettaglio EBC: autenticazione, navigazione e classi di supporto.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    umlclass/.style={rectangle, draw=unina, semithick, fill=white, rounded corners=3pt, font=\scriptsize\ttfamily, inner sep=5pt},
+    boundarybox/.style={umlclass, fill=white, draw=uninamed},
+    controlbox/.style={umlclass, fill=uninasoft, draw=unina},
+    entitybox/.style={umlclass, fill=bglight, draw=textdark},
+    dep/.style={-{Stealth[open,length=2.4mm]}, dashed, semithick, color=textmuted},
+    assoc/.style={-{Stealth[length=2.4mm]}, semithick, color=unina}
+]
+
+    \node[boundarybox, anchor=north west] (elemview) at (0,0) {\umlcard{<<boundary>>}{ElementiView}{- TUTTI: UtenteRef / NESSUN\_ALBUM: Album\\- utente: Utente\\- contenuti: ContenutiController\\- playlist: PlaylistController\\- recensioni: RecensioneController\\- tabella: TableView<ElementoMultimediale>\\- filtroAutore: ComboBox<UtenteRef>\\- filtroTipo: ComboBox<String>\\- dati: ObservableList<ElementoMultimediale>\\- ricerca: TextField / contatore: Label}{\textasciitilde{} ElementiView(utente: Utente)\\\textasciitilde{} aggiorna(): void\\- dialogCarica() / dialogAssegnaAlbum(): void\\- dialogAggiungiAPlaylist() / dialogRecensioni(): void}};
+
+    \node[boundarybox, below=1.0cm of elemview.south west, anchor=north west] (albview) {\umlcard{<<boundary>>}{AlbumView}{- TUTTI: UtenteRef / utente: Utente\\- contenuti: ContenutiController\\- recensioni: RecensioneController\\- tabella: TableView<Album>\\- tracce: TableView<ElementoMultimediale>\\- filtroAutore: ComboBox<UtenteRef>\\- titoloDestra: Label}{\textasciitilde{} AlbumView(utente: Utente)\\\textasciitilde{} aggiorna(): void\\- caricaTracce() / rimuoviTraccia(): void\\- dialogNuovo() / dialogAssegna(): void\\- dialogRecensioni(): void}};
+
+    \node[boundarybox, below=1.0cm of albview.south west, anchor=north west] (repview) {\umlcard{<<boundary>>}{ReportView}{- utente: Utente\\- report: ReportController\\- valBrani / valAlbum / valPlaylist / valMedia: Label\\- grafico: BarChart<String,Number>}{\textasciitilde{} ReportView(utente: Utente)\\\textasciitilde{} aggiorna(): void\\- statistica(valore: Label, etichetta: String): VBox}};
+
+    \node[fit=(elemview)(albview)(repview), inner sep=0pt] (col1) {};
+
+    \node[controlbox, right=2.4cm of col1.north east, anchor=north west, yshift=-1.4cm] (contctrl) {\umlcardnoattr{<<control>>}{ContenutiController}{+ elencoUtenti(): List<UtenteRef>\\+ elencoElementi(utente: int, autore: Integer,\\  tipoPlaylist: String): List<ElementoMultimediale>\\+ caricaElemento(autore: int, titolo: String, tipo: String,\\  durataSec: int, desc: String, cop: String, alb: Integer): int\\+ assegnaAlbum(utente: int, elem: int, album: Integer): void\\+ elencoAlbum(autore: Integer): List<Album>\\+ creaAlbum(autore: int, titolo: String,\\  descrizione: String, copertina: String): int}};
+
+    \node[controlbox, anchor=west] (repctrl) at ([xshift=2.4cm]col1.east |- repview.center) {\umlcardnoattr{<<control>>}{ReportController}{+ report(utente: int): Report}};
+
+    \node[fit=(contctrl)(repctrl), inner sep=0pt] (col2) {};
+
+    \node[entitybox, right=2.4cm of col2.north east, anchor=north west, yshift=1.4cm] (elem) {\umlcard{<<entity>>}{ElementoMultimediale (record)}{+ id: int, titolo: String, tipo: String\\+ durataSec: int, descrizione: String\\+ dataCreazione: LocalDate\\+ autoreId: int, autoreUsername: String\\+ albumTitolo: String\\+ mediaPunteggio: double, nRecensioni: long}{+ durataFormattata(): String\\+ toString(): String}};
+
+    \node[entitybox, below=0.9cm of elem.south west, anchor=north west] (album) {\umlcard{<<entity>>}{Album (record)}{+ id: int, titolo: String, descrizione: String\\+ dataCreazione: LocalDate\\+ autoreId: int, autoreUsername: String\\+ nElementi: long, mediaPunteggio: double}{+ toString(): String}};
+
+    \node[entitybox, below=0.9cm of album.south west, anchor=north west] (uref) {\umlcard{<<entity>>}{UtenteRef (record)}{+ id: int\\+ username: String}{+ toString(): String}};
+
+    \node[entitybox, below=0.9cm of uref.south west, anchor=north west] (report) {\umlcardnoattr{<<entity>>}{Report (record)}{+ nBrani: long\\+ nAlbum: long\\+ nPlaylist: long\\+ mediaRecensioni: double}};
+
+    \coordinate (c12)  at ($(col1.east)!0.5!(col2.west)$);
+    \coordinate (c23a) at ($(col2.east)!0.35!(elem.west)$);
+    \coordinate (c23b) at ($(col2.east)!0.65!(elem.west)$);
+
+    \draw[assoc] (elemview.east) -- (c12 |- elemview.east) |- ([yshift=0.4cm]contctrl.west);
+    \draw[assoc] (albview.east)  -- (c12 |- albview.east)  |- ([yshift=-0.4cm]contctrl.west);
+    \draw[assoc] (repview.east)  -- (repctrl.west);
+
+    \draw[dep] ([yshift=0.5cm]contctrl.east)  -- (c23a |- {$(contctrl.east)+(0,0.5cm)$})  |- (elem.west);
+    \draw[dep] (contctrl.east)                -- (c23b |- contctrl.east)                  |- (album.west);
+    \draw[dep] ([yshift=-0.5cm]contctrl.east) -- (c23a |- {$(contctrl.east)+(0,-0.5cm)$}) |- (uref.west);
+    \draw[dep] (repctrl.east)                 -- (c23b |- repctrl.east)                   |- (report.west);
+
+\end{tikzpicture}%
+}
+\caption{Dettaglio EBC: catalogo elementi multimediali, album e report.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    umlclass/.style={rectangle, draw=unina, semithick, fill=white, rounded corners=3pt, font=\scriptsize\ttfamily, inner sep=5pt},
+    boundarybox/.style={umlclass, fill=white, draw=uninamed},
+    controlbox/.style={umlclass, fill=uninasoft, draw=unina},
+    entitybox/.style={umlclass, fill=bglight, draw=textdark},
+    dep/.style={-{Stealth[open,length=2.4mm]}, dashed, semithick, color=textmuted},
+    assoc/.style={-{Stealth[length=2.4mm]}, semithick, color=unina}
+]
+
+    \node[boundarybox, anchor=north west] (plview) at (0,0) {\umlcard{<<boundary>>}{PlaylistView}{- utente: Utente / apriStorico: IntConsumer\\- playlist: PlaylistController\\- contenuti: ContenutiController\\- recensioni: RecensioneController\\- tabellaPlaylist: TableView<Playlist>\\- tabellaContenuto: TableView<VocePlaylist>}{\textasciitilde{} PlaylistView(u: Utente, apriStorico: IntConsumer)\\\textasciitilde{} aggiorna() / - caricaContenuto(): void\\- dialogPlaylist(esistente) / elimina() / condividi()\\- dialogAggiungiElemento() / dialogRecensioni()\\- rimuoviElemento() / spostaElemento(d) / vaiAlloStorico()}};
+
+    \node[boundarybox, below=0.75cm of plview.south west, anchor=north west] (plaltview) {\umlcard{<<boundary>>}{PlaylistAltruiView}{- utente: Utente / apriStorico: IntConsumer\\- playlist: PlaylistController\\- contenuti: ContenutiController\\- recensioni: RecensioneController\\- tabella: TableView<PlaylistVisibile>\\- contenuto: TableView<VocePlaylist>}{\textasciitilde{} PlaylistAltruiView(u: Utente, apriStorico: IntConsumer)\\\textasciitilde{} aggiorna() / - caricaContenuto(): void\\- dialogAggiungiElemento() / rimuoviElemento()\\- spostaElemento(d) / vaiAlloStorico() / dialogRecensioni()}};
+
+    \node[boundarybox, below=0.75cm of plaltview.south west, anchor=north west] (storicoview) {\umlcard{<<boundary>>}{StoricoModificheView}{- utente: Utente / playlist: PlaylistController\\- selettore: ComboBox<SceltaPlaylist>\\- filtroTesto: TextField / riepilogo: Label\\- tabella: TableView<ModificaPlaylist>}{\textasciitilde{} StoricoModificheView(utente: Utente)\\\textasciitilde{} apriPerPlaylist(playlistId: int): void\\\textasciitilde{} aggiorna() / - caricaStorico(): void}};
+
+    \node[boundarybox, below=0.75cm of storicoview.south west, anchor=north west] (amiciview) {\umlcard{<<boundary>>}{AmiciView}{- utente: Utente / amicizie: AmiciziaController\\- contenuti: ContenutiController\\- tabella: TableView<Amico>\\- tabellaSuggeriti: TableView<UtenteRef>}{\textasciitilde{} AmiciView(utente: Utente)\\\textasciitilde{} aggiorna() / - aggiungiSelezionato() / - rimuovi()}};
+
+    \node[boundarybox, below=0.75cm of amiciview.south west, anchor=north west] (recdlg) {\umlcardnoattr{<<boundary>>}{RecensioniDialog}{\textasciitilde{} mostra(titolo: String, carica: Caricamento,\\  invio: Invio, dopoInvio: Runnable): void}};
+
+    \node[fit=(plview)(plaltview)(storicoview)(amiciview)(recdlg), inner sep=0pt] (col1) {};
+
+    \node[controlbox, right=2.4cm of col1.north east, anchor=north west, yshift=-0.6cm] (plctrl) {\umlcardnoattr{<<control>>}{PlaylistController}{+ proprie(utente: int): List<Playlist>\\+ modificabili(utente: int): List<Playlist>\\+ visibili(utente: int): List<PlaylistVisibile>\\+ contenuto(playlist: int): List<VocePlaylist>\\+ storicoModifiche(pl: int): List<ModificaPlaylist>\\+ crea(utente: int, nome: String, tipo: String): int\\+ modifica(u: int, pl: int, nome: String, tipo: String): void\\+ elimina(utente: int, playlist: int): void\\+ aggiungiElemento(u: int, pl: int, elem: int): void\\+ rimuoviElemento(u: int, pl: int, elem: int): void\\+ spostaElemento(u: int, pl: int, el: int, pos: int): void\\+ condividi(u: int, pl: int, dest: int): void}};
+
+    \node[controlbox, below=1.4cm of plctrl.south west, anchor=north west] (recctrl) {\umlcardnoattr{<<control>>}{RecensioneController}{- elenco(sql: String, id: int): List<Recensione>\\+ recensioniElemento(elem: int): List<Recensione>\\+ recensioniAlbum(album: int): List<Recensione>\\+ recensioniPlaylist(pl: int): List<Recensione>\\+ recensisciElemento(u, elem, punt, testo): void\\+ recensisciAlbum(u, album, punt, testo): void\\+ recensisciPlaylist(u, pl, punt, testo): void}};
+
+    \node[controlbox, below=1.4cm of recctrl.south west, anchor=north west] (amicictrl) {\umlcardnoattr{<<control>>}{AmiciziaController}{+ amici(utente: int): List<Amico>\\+ aggiungi(utente: int, altro: int): void\\+ rimuovi(utente: int, altro: int): void}};
+
+    \node[fit=(plctrl)(recctrl)(amicictrl), inner sep=0pt] (col2) {};
+
+    \node[entitybox, right=2.4cm of col2.north east, anchor=north west, yshift=0.6cm] (pl) {\umlcard{<<entity>>}{Playlist (record)}{+ id: int, nome: String, tipo: String\\+ dataCreazione: LocalDate, nElementi: long\\+ ultimaModificaUtente: String\\+ ultimaModificaData: LocalDateTime}{+ ultimaModificaFormattata(): String}};
+
+    \node[entitybox, below=0.65cm of pl.south west, anchor=north west] (plvis) {\umlcard{<<entity>>}{PlaylistVisibile (record)}{+ id: int, nome: String, tipo: String\\+ proprietarioUsername: String\\+ nElementi: long, mediaPunteggio: double\\+ collaborativa: boolean\\+ ultimaModificaUtente: String\\+ ultimaModificaData: LocalDateTime}{+ ultimaModificaFormattata(): String}};
+
+    \node[entitybox, below=0.65cm of plvis.south west, anchor=north west] (vocepl) {\umlcard{<<entity>>}{VocePlaylist (record)}{+ elementoId: int, posizione: int\\+ titolo: String, tipo: String\\+ durataSec: int, autoreUsername: String}{+ durataFormattata(): String}};
+
+    \node[entitybox, below=0.65cm of vocepl.south west, anchor=north west] (modpl) {\umlcard{<<entity>>}{ModificaPlaylist (record)}{+ utenteUsername: String\\+ azione: String\\+ dataModifica: LocalDateTime}{+ dataFormattata(): String}};
+
+    \node[entitybox, below=0.65cm of modpl.south west, anchor=north west] (rec) {\umlcardnoattr{<<entity>>}{Recensione (record)}{+ autoreUsername: String\\+ punteggio: int, testo: String\\+ data: LocalDateTime}};
+
+    \node[entitybox, below=0.65cm of rec.south west, anchor=north west] (amico) {\umlcardnoattr{<<entity>>}{Amico (record)}{+ id: int, username: String\\+ nome: String, cognome: String\\+ dataInizio: LocalDate}};
+
+    \coordinate (c12a) at ($(col1.east)!0.32!(col2.west)$);
+    \coordinate (c12b) at ($(col1.east)!0.66!(col2.west)$);
+    \coordinate (c23a) at ($(col2.east)!0.35!(pl.west)$);
+    \coordinate (c23b) at ($(col2.east)!0.65!(pl.west)$);
+
+    \draw[assoc] ([yshift=0.25cm]plview.east)      -- (c12a |- {$(plview.east)+(0,0.25cm)$})     |- ([yshift=0.45cm]plctrl.west);
+    \draw[assoc] ([yshift=-0.25cm]plview.east)     -- (c12b |- {$(plview.east)+(0,-0.25cm)$})    |- ([yshift=0.3cm]recctrl.west);
+    \draw[assoc] ([yshift=0.25cm]plaltview.east)   -- (c12a |- {$(plaltview.east)+(0,0.25cm)$})  |- ([yshift=0.0cm]plctrl.west);
+    \draw[assoc] ([yshift=-0.25cm]plaltview.east)  -- (c12b |- {$(plaltview.east)+(0,-0.25cm)$}) |- ([yshift=-0.3cm]recctrl.west);
+    \draw[assoc] (storicoview.east)                -- (c12a |- storicoview.east)                 |- ([yshift=-0.45cm]plctrl.west);
+    \draw[assoc] (amiciview.east)                  -- (c12b |- amiciview.east)                   |- (amicictrl.west);
+    \draw[dep]   (plaltview.west)                  -- ++(-0.7,0)                                 |- (recdlg.west);
+
+    \draw[dep] ([yshift=0.45cm]plctrl.east)  -- (c23a |- {$(plctrl.east)+(0,0.45cm)$})  |- (pl.west);
+    \draw[dep] ([yshift=0.15cm]plctrl.east)  -- (c23b |- {$(plctrl.east)+(0,0.15cm)$})  |- (plvis.west);
+    \draw[dep] ([yshift=-0.15cm]plctrl.east) -- (c23a |- {$(plctrl.east)+(0,-0.15cm)$}) |- (vocepl.west);
+    \draw[dep] ([yshift=-0.45cm]plctrl.east) -- (c23b |- {$(plctrl.east)+(0,-0.45cm)$}) |- (modpl.west);
+    \draw[dep] (recctrl.east)                -- (c23b |- recctrl.east)                  |- (rec.west);
+    \draw[dep] (amicictrl.east)              -- (c23a |- amicictrl.east)                |- (amico.west);
+
+\end{tikzpicture}%
+}
+\caption{Dettaglio EBC: playlist, storico modifiche, amicizie e recensioni.}
+\end{figure}
+
+\subsection{Dizionario delle classi}
+
+\subsubsection{Package \texttt{entity} (11 record)}
+\begin{longtable}{p{4.2cm} p{10.8cm}}
+\toprule
+\textbf{Record} & \textbf{Ruolo e attributi} \\
+\midrule
+\endhead
+\texttt{Utente} & Utente autenticato nella sessione corrente (\texttt{id}, \texttt{username}, \texttt{nome}, \texttt{cognome}). \\
+\addlinespace
+\texttt{UtenteRef} & Coppia (\texttt{id}, \texttt{username}) usata nelle \texttt{ComboBox} dei filtri e nel selettore modale di condivisione. \\
+\addlinespace
+\texttt{ElementoMultimediale} & Elemento audio o video con metadati, autore, eventuale album, media voti e numero recensioni; include \texttt{durataFormattata()} in formato \texttt{mm:ss}. \\
+\addlinespace
+\texttt{Album} & Raccolta di elementi dello stesso autore (\texttt{id}, \texttt{titolo}, \texttt{descrizione}, \texttt{dataCreazione}, \texttt{autoreId}, \texttt{autoreUsername}, \texttt{nElementi}, \texttt{mediaPunteggio}). \\
+\addlinespace
+\texttt{Playlist} & Playlist posseduta dall'utente o modificabile come collaboratore, comprensiva di numero elementi e ultima modifica (\texttt{ultimaModificaUtente}, \texttt{ultimaModificaData}). \\
+\addlinespace
+\texttt{PlaylistVisibile} & Playlist di un altro utente visibile in quanto pubblica o condivisa; il booleano \texttt{collaborativa} indica se l'utente loggato è un amico abilitato a modificarla. \\
+\addlinespace
+\texttt{VocePlaylist} & Singola riga del contenuto di una playlist, con posizione d'ordine e metadati dell'elemento. \\
+\addlinespace
+\texttt{ModificaPlaylist} & Voce dello storico delle modifiche (\texttt{utenteUsername}, \texttt{azione}, \texttt{dataModifica}) con formattazione data/ora. \\
+\addlinespace
+\texttt{Amico} & Utente legato da amicizia all'utente corrente, con la data di inizio (\texttt{dataInizio}). \\
+\addlinespace
+\texttt{Recensione} & Singola recensione con \texttt{autoreUsername}, \texttt{punteggio} (1--5), \texttt{testo} e \texttt{data}. \\
+\addlinespace
+\texttt{Report} & Valori aggregati del report utente (\texttt{nBrani}, \texttt{nAlbum}, \texttt{nPlaylist}, \texttt{mediaRecensioni}). \\
+\bottomrule
+\end{longtable}
+
+\subsubsection{Package \texttt{control} (7 classi)}
+\begin{longtable}{p{4.2cm} p{10.8cm}}
+\toprule
+\textbf{Classe} & \textbf{Responsabilità e funzioni/procedure SQL invocate} \\
+\midrule
+\endhead
+\texttt{Database} & Gestisce la connessione JDBC a PostgreSQL (porta default 5432, fallback su 5431 per Postgres.app, override tramite \texttt{DB\_URL}, \texttt{DB\_USER}, \texttt{DB\_PASSWORD}). Espone \texttt{select()}, \texttt{selectInt()}, \texttt{call()} e \texttt{messaggio(Exception)}. \\
+\addlinespace
+\texttt{AuthController} & Verifica le credenziali di login tramite \texttt{fn\_autentica(username, password)}. \\
+\addlinespace
+\texttt{ContenutiController} & Gestisce elementi multimediali, album ed elenco autori tramite \texttt{fn\_elenco\_utenti}, \texttt{fn\_elenco\_elementi}, \texttt{fn\_carica\_elemento}, \texttt{sp\_assegna\_album}, \texttt{fn\_elenco\_album} e \texttt{fn\_crea\_album}. \\
+\addlinespace
+\texttt{PlaylistController} & Gestisce playlist proprie, condivise, contenuto ordinato, riordino e cronologia modifiche tramite \texttt{fn\_playlist\_proprie}, \texttt{fn\_playlist\_modificabili}, \texttt{fn\_playlist\_visibili}, \texttt{fn\_contenuto\_playlist}, \texttt{fn\_modifiche\_playlist}, \texttt{fn\_crea\_playlist}, \texttt{sp\_modifica\_playlist}, \texttt{sp\_elimina\_playlist}, \texttt{sp\_aggiungi\_a\_playlist}, \texttt{sp\_rimuovi\_da\_playlist}, \texttt{sp\_sposta\_in\_playlist} e \texttt{sp\_condividi\_playlist}. \\
+\addlinespace
+\texttt{AmiciziaController} & Gestisce elenco, aggiunta e rimozione amicizie tramite \texttt{fn\_amici}, \texttt{sp\_crea\_amicizia} e \texttt{sp\_rimuovi\_amicizia}. \\
+\addlinespace
+\texttt{RecensioneController} & Legge e inserisce recensioni per elementi, album e playlist tramite \texttt{fn\_recensioni\_*} e \texttt{sp\_recensisci\_*}. \\
+\addlinespace
+\texttt{ReportController} & Recupera gli indicatori del report utente tramite \texttt{fn\_report\_utente}. \\
+\bottomrule
+\end{longtable}
+
+\subsubsection{Package \texttt{boundary} (13 classi)}
+\begin{longtable}{p{4.2cm} p{10.8cm}}
+\toprule
+\textbf{Classe} & \textbf{Ruolo nell'interfaccia grafica} \\
+\midrule
+\endhead
+\texttt{App} & Classe \texttt{Application} JavaFX: inizializza lo \texttt{Stage}, applica \texttt{style.css} e gestisce il passaggio tra \texttt{LoginView} e \texttt{MainView}. \\
+\addlinespace
+\texttt{LoginView} & Schermata di accesso con form username/password e pulsanti rapidi per gli account di prova. \\
+\addlinespace
+\texttt{MainView} & Contenitore principale con barra laterale di navigazione (7 sezioni), testata dinamica e riquadro utente con logout. \\
+\addlinespace
+\texttt{ElementiView} & Catalogo completo di brani e video con barra filtri, caricamento nuovi elementi, assegnazione ad album e aggiunta a playlist. \\
+\addlinespace
+\texttt{AlbumView} & Vista a due colonne: elenco album a sinistra, tracce dell'album selezionato a destra con aggiunta e rimozione per gli album propri. \\
+\addlinespace
+\texttt{PlaylistView} & Gestione delle playlist personali: elenco a sinistra con azioni CRUD/condivisione/storico/recensioni, contenuto ordinato a destra con aggiunta, spostamento e rimozione. \\
+\addlinespace
+\texttt{PlaylistAltruiView} & Playlist pubbliche o condivise da altri utenti; abilita aggiunta, spostamento e rimozione dei brani quando l'utente è un amico collaboratore. \\
+\addlinespace
+\texttt{StoricoModificheView} & Sezione dedicata alla cronologia delle modifiche per ogni playlist accessibile, con filtro su utente e operazione. \\
+\addlinespace
+\texttt{AmiciView} & Vista a due colonne con gli amici attuali a sinistra e gli altri utenti registrati a destra per aggiungere nuove amicizie. \\
+\addlinespace
+\texttt{ReportView} & Schede riassuntive con i quattro indicatori richiesti e grafico \texttt{BarChart} JavaFX. \\
+\addlinespace
+\texttt{RecensioniDialog} & Pannello modale riutilizzabile per consultare recensioni e pubblicare una valutazione con selettore a 5 stelle. \\
+\addlinespace
+\texttt{Ui} & Metodi statici per creare tabelle, badge, notifiche \textit{toast} e pannelli modali interni alla finestra principale. \\
+\addlinespace
+\texttt{Logo} & Disegno vettoriale JavaFX dell'icona dell'applicazione. \\
+\bottomrule
+\end{longtable}
+
+\newpage
+\section{Mock-up delle Interfacce Grafiche}
+
+L'interfaccia grafica è stata costruita in JavaFX 21 utilizzando un foglio di stile dedicato (\texttt{style.css}) con font \texttt{Arial} (scelto al posto del font \texttt{System} di default per evitare problemi di spaziatura e taglio dei glifi su macOS), colori ad alto contrasto per i badge di stato (\texttt{audio}, \texttt{video}, \texttt{privata}, \texttt{pubblica}, \texttt{condivisa}) e pannelli modali interni sovrapposti allo \texttt{StackPane} principale.
+
+\subsection{Schermata di accesso (\texttt{LoginView})}
+La schermata iniziale divide la finestra in due parti: a sinistra il riepilogo delle funzioni principali della piattaforma e a destra il modulo di autenticazione con i pulsanti di accesso rapido per gli account di prova pre-caricati nel database.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.9\textwidth}{!}{%
+\begin{tikzpicture}
+    \draw[rounded corners=8pt, draw=bordercol, very thick, fill=white] (0,0) rectangle (15,8.2);
+    \fill[bglight, rounded corners=8pt] (0,7.5) rectangle (15,8.2);
+    \fill[bglight] (0,7.5) rectangle (15,7.8);
+    \draw[bordercol] (0,7.5) -- (15,7.5);
+    \fill[red!70] (0.5,7.85) circle (0.11);
+    \fill[orange!70] (0.9,7.85) circle (0.11);
+    \fill[green!60!black] (1.3,7.85) circle (0.11);
+    \node[font=\footnotesize\bfseries\color{textmuted}] at (7.5,7.85) {UninaMultiCloud};
+
+    % Pannello sinistro
+    \fill[top color=appaccent, bottom color=appaccentdark] (0,0) rectangle (6.5,7.5);
+    \fill[white, rounded corners=5pt] (0.8,5.5) rectangle (1.7,6.4);
+    \fill[appaccent] (1.25,5.95) circle (0.25);
+    \node[anchor=west, font=\Large\bfseries\color{white}] at (0.8,4.9) {UninaMultiCloud};
+    \node[anchor=west, font=\footnotesize\color{white!90}, align=left] at (0.8,4.15) {Piattaforma universitaria per la gestione\\e condivisione di contenuti audio e video.};
+
+    \node[anchor=west, font=\scriptsize\color{white}] at (0.8,3.1) {$\checkmark$ \ Pubblica brani e video e raccoglili in album};
+    \node[anchor=west, font=\scriptsize\color{white}] at (0.8,2.5) {$\checkmark$ \ Crea playlist private, pubbliche o condivise};
+    \node[anchor=west, font=\scriptsize\color{white}] at (0.8,1.9) {$\checkmark$ \ Recensisci e scopri i contenuti dei tuoi amici};
+
+    % Pannello destro
+    \node[anchor=west, font=\Large\bfseries\color{textdark}] at (7.8,6.3) {Accesso};
+    \node[anchor=west, font=\footnotesize\color{textmuted}] at (7.8,5.8) {Inserisci le tue credenziali};
+
+    \node[anchor=west, font=\scriptsize\bfseries\color{textmuted}] at (7.8,5.05) {USERNAME};
+    \draw[rounded corners=4pt, draw=appaccent, thick, fill=white] (7.8,4.35) rectangle (13.6,4.88);
+    \node[anchor=west, font=\footnotesize\color{textdark}] at (8.0,4.61) {mario.rossi};
+
+    \node[anchor=west, font=\scriptsize\bfseries\color{textmuted}] at (7.8,3.85) {PASSWORD};
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (7.8,3.15) rectangle (13.6,3.68);
+    \node[anchor=west, font=\footnotesize\color{textdark}] at (8.0,3.41) {$\bullet\bullet\bullet\bullet\bullet\bullet\bullet\bullet$};
+
+    \fill[appaccent, rounded corners=5pt] (7.8,2.25) rectangle (13.6,2.82);
+    \node[font=\footnotesize\bfseries\color{white}] at (10.7,2.53) {Accedi};
+
+    % Box account di prova
+    \fill[bglight, rounded corners=5pt] (7.8,0.45) rectangle (13.6,1.95);
+    \node[anchor=west, font=\tiny\color{textmuted}] at (8.0,1.70) {Account di prova (clicca per accedere):};
+    \draw[rounded corners=6pt, draw=bordercol, fill=white] (8.0,1.10) rectangle (9.7,1.45);
+    \node[font=\tiny\bfseries\color{textdark}] at (8.85,1.27) {@mario.rossi};
+    \draw[rounded corners=6pt, draw=bordercol, fill=white] (9.85,1.10) rectangle (11.6,1.45);
+    \node[font=\tiny\bfseries\color{textdark}] at (10.72,1.27) {@giulia.verdi};
+    \draw[rounded corners=6pt, draw=bordercol, fill=white] (11.75,1.10) rectangle (13.4,1.45);
+    \node[font=\tiny\bfseries\color{textdark}] at (12.57,1.27) {@luca.bianchi};
+    \draw[rounded corners=6pt, draw=bordercol, fill=white] (8.0,0.62) rectangle (9.5,0.97);
+    \node[font=\tiny\bfseries\color{textdark}] at (8.75,0.79) {@sara.neri};
+    \draw[rounded corners=6pt, draw=bordercol, fill=white] (9.65,0.62) rectangle (11.65,0.97);
+    \node[font=\tiny\bfseries\color{textdark}] at (10.65,0.79) {@paolo.esposito};
+    \draw[rounded corners=6pt, draw=bordercol, fill=white] (11.8,0.62) rectangle (13.4,0.97);
+    \node[font=\tiny\bfseries\color{textdark}] at (12.6,0.79) {@anna.russo};
+\end{tikzpicture}%
+}
+\caption{Mock-up della schermata di accesso (\texttt{LoginView}).}
+\end{figure}
+
+\subsection{Schermata principale e catalogo elementi (\texttt{MainView} e \texttt{ElementiView})}
+Dopo il login compare la barra laterale con le sette sezioni del sistema (\textit{Elementi}, \textit{Album}, \textit{Le mie playlist}, \textit{Playlist di altri}, \textit{Storico modifiche}, \textit{Amici}, \textit{Report}) e il box profilo con il pulsante \textit{Esci}. La vista \texttt{ElementiView} mostra la barra dei filtri, la tabella dei contenuti e i pulsanti di azione in basso.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    \draw[rounded corners=8pt, draw=bordercol, very thick, fill=bglight] (0,0) rectangle (19.2,9.2);
+    \fill[white, rounded corners=8pt] (0,8.6) rectangle (19.2,9.2);
+    \draw[bordercol] (0,8.6) -- (19.2,8.6);
+    \fill[red!70] (0.45,8.9) circle (0.1);
+    \fill[orange!70] (0.8,8.9) circle (0.1);
+    \fill[green!60!black] (1.15,8.9) circle (0.1);
+    \node[font=\footnotesize\bfseries\color{textmuted}] at (9.6,8.9) {UninaMultiCloud};
+
+    % Sidebar sinistra
+    \fill[white] (0,0) rectangle (3.9,8.6);
+    \draw[bordercol] (3.9,0) -- (3.9,8.6);
+    \fill[appaccent, rounded corners=4pt] (0.3,7.8) rectangle (0.8,8.3);
+    \node[anchor=west, font=\footnotesize\bfseries\color{appaccent}] at (0.9,8.05) {UninaMultiCloud};
+
+    \fill[appaccentsoft, rounded corners=5pt] (0.25,6.95) rectangle (3.65,7.48);
+    \node[anchor=west, font=\footnotesize\bfseries\color{appaccent}] at (0.45,7.21) {$\bullet$ \ Elementi};
+    \node[anchor=west, font=\footnotesize\color{textmuted}] at (0.45,6.55) {$\diamond$ \ Album};
+    \node[anchor=west, font=\footnotesize\color{textmuted}] at (0.45,5.95) {$\equiv$ \ Le mie playlist};
+    \node[anchor=west, font=\footnotesize\color{textmuted}] at (0.45,5.35) {$\star$ \ Playlist di altri};
+    \node[anchor=west, font=\footnotesize\color{textmuted}] at (0.45,4.75) {$\odot$ \ Storico modifiche};
+    \node[anchor=west, font=\footnotesize\color{textmuted}] at (0.45,4.15) {$\circ$ \ Amici};
+    \node[anchor=west, font=\footnotesize\color{textmuted}] at (0.45,3.55) {$\#$ \ Report};
+
+    % Profilo
+    \fill[bglight, rounded corners=6pt] (0.25,0.3) rectangle (3.65,1.25);
+    \fill[appaccent] (0.68,0.77) circle (0.28);
+    \node[font=\scriptsize\bfseries\color{white}] at (0.68,0.77) {MR};
+    \node[anchor=west, font=\scriptsize\bfseries\color{textdark}] at (1.06,0.92) {Mario Rossi};
+    \node[anchor=west, font=\tiny\color{textmuted}] at (1.06,0.62) {@mario.rossi};
+    \node[font=\tiny\bfseries\color{textmuted}] at (3.25,0.77) {Esci};
+
+    % Intestazione
+    \node[anchor=west, font=\Large\bfseries\color{textdark}] at (4.4,8.0) {Elementi};
+    \node[anchor=west, font=\footnotesize\color{textmuted}] at (4.4,7.55) {Brani e video pubblicati sulla piattaforma};
+
+    % Toolbar filtri
+    \draw[rounded corners=6pt, draw=bordercol, fill=white] (4.4,6.55) rectangle (18.7,7.28);
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (4.6,6.68) rectangle (7.9,7.15);
+    \node[anchor=west, font=\tiny\color{textmuted}] at (4.75,6.91) {Cerca per titolo, autore o album...};
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (8.1,6.68) rectangle (10.5,7.15);
+    \node[anchor=west, font=\tiny\color{textdark}] at (8.25,6.91) {Tutti gli autori \ $\triangledown$};
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (10.7,6.68) rectangle (13.3,7.15);
+    \node[anchor=west, font=\tiny\color{textdark}] at (10.85,6.91) {Qualsiasi playlist \ $\triangledown$};
+    \node[font=\tiny\bfseries\color{textmuted}] at (13.85,6.91) {Reset};
+    \fill[bglight, rounded corners=8pt] (14.4,6.73) rectangle (15.85,7.10);
+    \node[font=\tiny\bfseries\color{textmuted}] at (15.12,6.91) {16 elementi};
+    \fill[appaccent, rounded corners=4pt] (16.05,6.68) rectangle (18.5,7.15);
+    \node[font=\tiny\bfseries\color{white}] at (17.27,6.91) {+ Carica elemento};
+
+    % Tabella
+    \draw[rounded corners=6pt, draw=bordercol, fill=white] (4.4,1.35) rectangle (18.7,6.32);
+    \fill[bglight] (4.42,5.75) rectangle (18.68,6.30);
+    \node[anchor=west, font=\scriptsize\bfseries\color{textmuted}] at (4.6,6.02) {Titolo};
+    \node[anchor=west, font=\scriptsize\bfseries\color{textmuted}] at (8.0,6.02) {Tipo};
+    \node[anchor=west, font=\scriptsize\bfseries\color{textmuted}] at (9.3,6.02) {Durata};
+    \node[anchor=west, font=\scriptsize\bfseries\color{textmuted}] at (10.6,6.02) {Autore};
+    \node[anchor=west, font=\scriptsize\bfseries\color{textmuted}] at (12.6,6.02) {Album};
+    \node[anchor=west, font=\scriptsize\bfseries\color{textmuted}] at (15.2,6.02) {Voto};
+    \node[anchor=west, font=\scriptsize\bfseries\color{textmuted}] at (16.7,6.02) {Descrizione};
+
+    \fill[appaccentsoft] (4.42,5.08) rectangle (18.68,5.73);
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (4.6,5.40) {Alba sul Golfo};
+    \fill[badgeaudiobg, rounded corners=6pt] (8.0,5.24) rectangle (8.9,5.56);
+    \node[font=\tiny\bfseries\color{badgeaudio}] at (8.45,5.40) {audio};
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (9.3,5.40) {3:35};
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (10.6,5.40) {mario.rossi};
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (12.6,5.40) {Notti Napoletane};
+    \node[anchor=west, font=\scriptsize\bfseries\color{goldstar}] at (15.2,5.40) {$\star$ 4.3 (4)};
+    \node[anchor=west, font=\scriptsize\color{textmuted}] at (16.7,5.40) {Brano strum.};
+
+    \draw[bordercol!50] (4.42,4.4) -- (18.68,4.4);
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (4.6,4.74) {Capri in 4K};
+    \fill[badgevideobg, rounded corners=6pt] (8.0,4.58) rectangle (8.9,4.9);
+    \node[font=\tiny\bfseries\color{badgevideo}] at (8.45,4.74) {video};
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (9.3,4.74) {5:12};
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (10.6,4.74) {luca.bianchi};
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (12.6,4.74) {Viaggi in Video};
+    \node[anchor=west, font=\scriptsize\bfseries\color{goldstar}] at (15.2,4.74) {$\star$ 4.7 (3)};
+    \node[anchor=west, font=\scriptsize\color{textmuted}] at (16.7,4.74) {Giro isola};
+
+    \draw[bordercol!50] (4.42,3.7) -- (18.68,3.7);
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (4.6,4.04) {Ordinamento: Quicksort};
+    \fill[badgeaudiobg, rounded corners=6pt] (8.0,3.88) rectangle (8.9,4.2);
+    \node[font=\tiny\bfseries\color{badgeaudio}] at (8.45,4.04) {audio};
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (9.3,4.04) {22:00};
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (10.6,4.04) {giulia.verdi};
+    \node[anchor=west, font=\scriptsize\color{textdark}] at (12.6,4.04) {Lezioni Algoritmi};
+    \node[anchor=west, font=\scriptsize\bfseries\color{goldstar}] at (15.2,4.04) {$\star$ 4.5 (4)};
+    \node[anchor=west, font=\scriptsize\color{textmuted}] at (16.7,4.04) {Lezione QS};
+
+    % Azioni in basso
+    \fill[appaccent, rounded corners=4pt] (4.4,0.5) rectangle (7.2,1.05);
+    \node[font=\scriptsize\bfseries\color{white}] at (5.8,0.77) {+ Aggiungi a playlist};
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (7.4,0.5) rectangle (10.0,1.05);
+    \node[font=\scriptsize\bfseries\color{textdark}] at (8.7,0.77) {Assegna ad album};
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (10.2,0.5) rectangle (12.1,1.05);
+    \node[font=\scriptsize\bfseries\color{textdark}] at (11.15,0.77) {Recensioni};
+    \node[anchor=west, font=\scriptsize\color{textmuted}] at (12.4,0.77) {Doppio clic su un elemento per leggere o lasciare recensioni};
+\end{tikzpicture}%
+}
+\caption{Mock-up della schermata principale con \texttt{ElementiView}.}
+\end{figure}
+
+\subsection{Playlist personali (\texttt{PlaylistView}) e recensioni (\texttt{RecensioniDialog})}
+La vista \texttt{PlaylistView} utilizza due pannelli affiancati: a sinistra l'elenco delle playlist dell'utente (con tipo, conteggio elementi e ultima modifica) e i relativi pulsanti di gestione; a destra le tracce della playlist selezionata con aggiunta, spostamento di posizione e rimozione. Il pannello \texttt{RecensioniDialog} si apre come scheda modale sovrapposta e offre un selettore interattivo da 1 a 5 stelle.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    % PlaylistView (0 -> 12.6)
+    \draw[rounded corners=8pt, draw=bordercol, very thick, fill=bglight] (0,0) rectangle (12.6,6.6);
+    \node[anchor=west, font=\small\bfseries\color{textdark}] at (0.35,6.1) {Le mie playlist};
+    \node[anchor=west, font=\small\bfseries\color{textdark}] at (6.45,6.1) {Contenuto: Musica Napoli};
+
+    % Tabella sinistra
+    \draw[rounded corners=5pt, draw=bordercol, fill=white] (0.35,1.45) rectangle (6.1,5.7);
+    \fill[bglight] (0.37,5.18) rectangle (6.08,5.68);
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (0.48,5.43) {Nome};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (2.45,5.43) {Tipo};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (3.55,5.43) {Elem.};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (4.25,5.43) {Ultima modifica};
+
+    \fill[appaccentsoft] (0.37,4.52) rectangle (6.08,5.16);
+    \node[anchor=west, font=\tiny\color{textdark}] at (0.48,4.84) {Musica Napoli};
+    \fill[badgeaudiobg, rounded corners=4pt] (2.4,4.70) rectangle (3.35,4.98);
+    \node[font=\tiny\bfseries\color{badgeaudio}] at (2.87,4.84) {pubblica};
+    \node[anchor=west, font=\tiny\color{textdark}] at (3.7,4.84) {3};
+    \node[anchor=west, font=\tiny\color{textmuted}] at (4.25,4.84) {mario.rossi (20/11)};
+
+    \node[anchor=west, font=\tiny\color{textdark}] at (0.48,4.18) {Relax Serale};
+    \fill[bglight, rounded corners=4pt] (2.4,4.04) rectangle (3.35,4.32);
+    \node[font=\tiny\bfseries\color{textmuted}] at (2.87,4.18) {privata};
+    \node[anchor=west, font=\tiny\color{textdark}] at (3.7,4.18) {2};
+    \node[anchor=west, font=\tiny\color{textmuted}] at (4.25,4.18) {mario.rossi (21/11)};
+
+    % Bottoni sinistra (2 righe FlowPane)
+    \fill[appaccent, rounded corners=3pt] (0.35,0.82) rectangle (1.55,1.25);
+    \node[font=\tiny\bfseries\color{white}] at (0.95,1.03) {+ Nuova};
+    \draw[rounded corners=3pt, draw=bordercol, fill=white] (1.68,0.82) rectangle (2.92,1.25);
+    \node[font=\tiny\bfseries\color{textdark}] at (2.30,1.03) {Modifica};
+    \draw[rounded corners=3pt, draw=bordercol, fill=white] (3.05,0.82) rectangle (4.45,1.25);
+    \node[font=\tiny\bfseries\color{textdark}] at (3.75,1.03) {Condividi};
+    \draw[rounded corners=3pt, draw=bordercol, fill=white] (4.58,0.82) rectangle (5.75,1.25);
+    \node[font=\tiny\bfseries\color{textdark}] at (5.16,1.03) {Storico};
+
+    \draw[rounded corners=3pt, draw=bordercol, fill=white] (0.35,0.28) rectangle (1.85,0.70);
+    \node[font=\tiny\bfseries\color{textdark}] at (1.10,0.49) {Recensioni};
+    \draw[rounded corners=3pt, draw=red!40, fill=white] (1.98,0.28) rectangle (3.20,0.70);
+    \node[font=\tiny\bfseries\color{red!70!black}] at (2.59,0.49) {Elimina};
+
+    % Tabella destra Contenuto
+    \draw[rounded corners=5pt, draw=bordercol, fill=white] (6.45,1.45) rectangle (12.25,5.7);
+    \fill[bglight] (6.47,5.18) rectangle (12.23,5.68);
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (6.58,5.43) {\#};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (7.05,5.43) {Titolo};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (9.45,5.43) {Durata};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (10.55,5.43) {Autore};
+
+    \fill[appaccentsoft] (6.47,4.52) rectangle (12.23,5.16);
+    \node[anchor=west, font=\tiny\color{textdark}] at (6.58,4.84) {1};
+    \node[anchor=west, font=\tiny\color{textdark}] at (7.05,4.84) {Alba sul Golfo};
+    \node[anchor=west, font=\tiny\color{textdark}] at (9.45,4.84) {3:35};
+    \node[anchor=west, font=\tiny\color{textdark}] at (10.55,4.84) {mario.rossi};
+
+    \node[anchor=west, font=\tiny\color{textdark}] at (6.58,4.18) {2};
+    \node[anchor=west, font=\tiny\color{textdark}] at (7.05,4.18) {Vesuvio Blues};
+    \node[anchor=west, font=\tiny\color{textdark}] at (9.45,4.18) {4:03};
+    \node[anchor=west, font=\tiny\color{textdark}] at (10.55,4.18) {mario.rossi};
+
+    \fill[appaccent, rounded corners=3pt] (6.45,0.82) rectangle (7.85,1.25);
+    \node[font=\tiny\bfseries\color{white}] at (7.15,1.03) {+ Aggiungi};
+    \draw[rounded corners=3pt, draw=bordercol, fill=white] (7.98,0.82) rectangle (9.35,1.25);
+    \node[font=\tiny\bfseries\color{textdark}] at (8.66,1.03) {Sposta su};
+    \draw[rounded corners=3pt, draw=bordercol, fill=white] (9.48,0.82) rectangle (10.90,1.25);
+    \node[font=\tiny\bfseries\color{textdark}] at (10.19,1.03) {Sposta giù};
+    \draw[rounded corners=3pt, draw=red!40, fill=white] (11.03,0.82) rectangle (12.25,1.25);
+    \node[font=\tiny\bfseries\color{red!70!black}] at (11.64,1.03) {Rimuovi};
+
+    % Modale Recensioni (13.1 -> 19.3)
+    \draw[rounded corners=8pt, draw=bordercol, very thick, fill=white] (13.1,0) rectangle (19.3,6.6);
+    \node[anchor=west, font=\scriptsize\bfseries\color{textdark}] at (13.4,6.12) {Recensioni - Alba sul Golfo};
+
+    \draw[rounded corners=4pt, draw=bordercol, fill=bglight] (13.4,3.6) rectangle (19.0,5.7);
+    \node[anchor=west, font=\tiny\color{textdark}] at (13.55,5.32) {$\star\star\star\star\star$ \ @giulia.verdi - Bellissima!};
+    \node[anchor=west, font=\tiny\color{textdark}] at (13.55,4.74) {$\star\star\star\star\circ$ \ @luca.bianchi - Atmosfera perfetta};
+    \node[anchor=west, font=\tiny\color{textdark}] at (13.55,4.16) {$\star\star\star\star\star$ \ @sara.neri - La riascolto spesso};
+
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (13.4,3.15) {IL TUO VOTO:};
+    \node[anchor=west, font=\small\color{goldstar}] at (14.85,3.15) {$\star\star\star\star\star$};
+    \node[anchor=west, font=\tiny\bfseries\color{goldstar}] at (16.95,3.15) {5/5 - Eccellente};
+
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (13.4,1.4) rectangle (19.0,2.75);
+    \node[anchor=north west, font=\tiny\color{textmuted}] at (13.55,2.6) {Scrivi un commento (opzionale)...};
+
+    \fill[appaccent, rounded corners=4pt] (13.4,0.45) rectangle (16.1,1.02);
+    \node[font=\tiny\bfseries\color{white}] at (14.75,0.73) {Pubblica recensione};
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (17.6,0.45) rectangle (19.0,1.02);
+    \node[font=\tiny\bfseries\color{textdark}] at (18.3,0.73) {Chiudi};
+\end{tikzpicture}%
+}
+\caption{Mock-up della gestione playlist (\texttt{PlaylistView}) e del pannello \texttt{RecensioniDialog}.}
+\end{figure}
+
+\subsection{Playlist collaborative (\texttt{PlaylistAltruiView}) e storico modifiche (\texttt{StoricoModificheView})}
+Per soddisfare la funzionalità aggiuntiva prevista per i gruppi da 3 membri, la sezione \texttt{PlaylistAltruiView} permette agli utenti amici del proprietario di aggiungere, riordinare e rimuovere elementi sulle playlist condivise; la sezione \texttt{StoricoModificheView} elenca in ordine cronologico inverso tutte le modifiche effettuate, mostrando utente, data/ora e operazione eseguita.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    % PlaylistAltruiView (0 -> 9.7)
+    \draw[rounded corners=8pt, draw=bordercol, very thick, fill=bglight] (0,0) rectangle (9.7,5.8);
+    \node[anchor=west, font=\footnotesize\bfseries\color{textdark}] at (0.35,5.32) {Playlist di altri (\texttt{PlaylistAltruiView})};
+
+    \draw[rounded corners=5pt, draw=bordercol, fill=white] (0.35,1.15) rectangle (9.35,4.92);
+    \fill[bglight] (0.37,4.38) rectangle (9.33,4.90);
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (0.5,4.64) {Nome};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (2.8,4.64) {Tipo};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (4.2,4.64) {Proprietario};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (6.0,4.64) {Voto};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (7.0,4.64) {Ultima modifica};
+
+    \fill[appaccentsoft] (0.37,3.72) rectangle (9.33,4.36);
+    \node[anchor=west, font=\tiny\color{textdark}] at (0.5,4.04) {Ripasso Esame};
+    \fill[appaccentsoft, draw=appaccent, rounded corners=4pt] (2.75,3.90) rectangle (3.95,4.18);
+    \node[font=\tiny\bfseries\color{appaccentdark}] at (3.35,4.04) {condivisa};
+    \node[anchor=west, font=\tiny\color{textdark}] at (4.2,4.04) {giulia.verdi};
+    \node[anchor=west, font=\tiny\bfseries\color{goldstar}] at (6.0,4.04) {$\star$ 4.5};
+    \node[anchor=west, font=\tiny\color{textmuted}] at (7.0,4.04) {luca.bianchi (22/11)};
+
+    \node[anchor=west, font=\tiny\color{textdark}] at (0.5,3.38) {Podcast e Interviste};
+    \fill[badgeaudiobg, rounded corners=4pt] (2.75,3.24) rectangle (3.95,3.52);
+    \node[font=\tiny\bfseries\color{badgeaudio}] at (3.35,3.38) {pubblica};
+    \node[anchor=west, font=\tiny\color{textdark}] at (4.2,3.38) {paolo.esposito};
+    \node[anchor=west, font=\tiny\bfseries\color{goldstar}] at (6.0,3.38) {$\star$ 4.0};
+    \node[anchor=west, font=\tiny\color{textmuted}] at (7.0,3.38) {paolo.esposito (20/11)};
+
+    \fill[appaccent, rounded corners=3pt] (0.35,0.35) rectangle (2.05,0.88);
+    \node[font=\tiny\bfseries\color{white}] at (1.20,0.61) {+ Aggiungi};
+    \draw[rounded corners=3pt, draw=bordercol, fill=white] (2.20,0.35) rectangle (3.70,0.88);
+    \node[font=\tiny\bfseries\color{textdark}] at (2.95,0.61) {Sposta su};
+    \draw[rounded corners=3pt, draw=bordercol, fill=white] (3.85,0.35) rectangle (5.35,0.88);
+    \node[font=\tiny\bfseries\color{textdark}] at (4.60,0.61) {Sposta giù};
+    \draw[rounded corners=3pt, draw=red!40, fill=white] (5.50,0.35) rectangle (6.80,0.88);
+    \node[font=\tiny\bfseries\color{red!70!black}] at (6.15,0.61) {Rimuovi};
+    \draw[rounded corners=3pt, draw=bordercol, fill=white] (6.95,0.35) rectangle (9.35,0.88);
+    \node[font=\tiny\bfseries\color{textdark}] at (8.15,0.61) {Storico modifiche};
+
+    % StoricoModificheView (10.2 -> 19.3)
+    \draw[rounded corners=8pt, draw=bordercol, very thick, fill=bglight] (10.2,0) rectangle (19.3,5.8);
+    \node[anchor=west, font=\footnotesize\bfseries\color{textdark}] at (10.55,5.32) {Storico modifiche (\texttt{StoricoModificheView})};
+
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (10.55,4.45) rectangle (15.1,4.95);
+    \node[anchor=west, font=\tiny\color{textdark}] at (10.7,4.70) {Ripasso Esame (condivisa - @giulia.verdi) \ $\triangledown$};
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (15.25,4.45) rectangle (18.95,4.95);
+    \node[anchor=west, font=\tiny\color{textmuted}] at (15.4,4.70) {Filtra per utente o operazione...};
+
+    \draw[rounded corners=5pt, draw=bordercol, fill=white] (10.55,0.45) rectangle (18.95,4.25);
+    \fill[bglight] (10.57,3.70) rectangle (18.93,4.23);
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (10.7,3.96) {Utente};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (12.6,3.96) {Data e ora};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (14.8,3.96) {Operazione effettuata};
+
+    \fill[appaccentsoft] (10.57,3.05) rectangle (18.93,3.68);
+    \node[anchor=west, font=\tiny\color{textdark}] at (10.7,3.36) {@luca.bianchi};
+    \node[anchor=west, font=\tiny\color{textmuted}] at (12.6,3.36) {22/11/2026 16:40};
+    \node[anchor=west, font=\tiny\color{textdark}] at (14.8,3.36) {Aggiunto: Complessità Asintotica};
+
+    \draw[bordercol!50] (10.57,2.42) -- (18.93,2.42);
+    \node[anchor=west, font=\tiny\color{textdark}] at (10.7,2.73) {@mario.rossi};
+    \node[anchor=west, font=\tiny\color{textmuted}] at (12.6,2.73) {21/11/2026 11:15};
+    \node[anchor=west, font=\tiny\color{textdark}] at (14.8,2.73) {Aggiunto: Tutorial SQL Join};
+
+    \draw[bordercol!50] (10.57,1.80) -- (18.93,1.80);
+    \node[anchor=west, font=\tiny\color{textdark}] at (10.7,2.10) {@giulia.verdi};
+    \node[anchor=west, font=\tiny\color{textmuted}] at (12.6,2.10) {20/11/2026 09:30};
+    \node[anchor=west, font=\tiny\color{textdark}] at (14.8,2.10) {Creazione playlist};
+\end{tikzpicture}%
+}
+\caption{Mock-up della modifica collaborativa (\texttt{PlaylistAltruiView}) e dello storico (\texttt{StoricoModificheView}).}
+\end{figure}
+
+\subsection{Viste album (\texttt{AlbumView}) e amicizie (\texttt{AmiciView})}
+Entrambe le sezioni adottano un layout a due colonne: in \texttt{AlbumView} la selezione di un album nel catalogo carica automaticamente a destra gli elementi associati; in \texttt{AmiciView} la tabella degli amici è affiancata dall'elenco degli utenti non ancora aggiunti, così da poter stringere nuove amicizie con un clic o doppio clic.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    % AlbumView a due colonne (0 -> 10.6)
+    \draw[rounded corners=8pt, draw=bordercol, very thick, fill=bglight] (0,0) rectangle (10.6,5.8);
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (0.35,4.95) rectangle (3.2,5.42);
+    \node[anchor=west, font=\tiny\color{textdark}] at (0.5,5.18) {Tutti gli autori \ $\triangledown$};
+    \fill[appaccent, rounded corners=4pt] (8.1,4.95) rectangle (10.25,5.42);
+    \node[font=\tiny\bfseries\color{white}] at (9.17,5.18) {+ Nuovo album};
+
+    \node[anchor=west, font=\scriptsize\bfseries\color{textdark}] at (0.35,4.55) {Catalogo album};
+    \node[anchor=west, font=\scriptsize\bfseries\color{textdark}] at (5.65,4.55) {Elementi: Notti Napoletane};
+
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (0.35,1.1) rectangle (5.35,4.28);
+    \fill[bglight] (0.37,3.78) rectangle (5.33,4.26);
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (0.48,4.02) {Titolo};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (2.8,4.02) {Autore};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (4.35,4.02) {Voto};
+    \fill[appaccentsoft] (0.37,3.18) rectangle (5.33,3.76);
+    \node[anchor=west, font=\tiny\color{textdark}] at (0.48,3.47) {Notti Napoletane};
+    \node[anchor=west, font=\tiny\color{textdark}] at (2.8,3.47) {mario.rossi};
+    \node[anchor=west, font=\tiny\bfseries\color{goldstar}] at (4.35,3.47) {$\star$ 4.5};
+    \node[anchor=west, font=\tiny\color{textdark}] at (0.48,2.88) {Beat da Studio};
+    \node[anchor=west, font=\tiny\color{textdark}] at (2.8,2.88) {sara.neri};
+    \node[anchor=west, font=\tiny\bfseries\color{goldstar}] at (4.35,2.88) {$\star$ 4.0};
+
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (5.65,1.1) rectangle (10.25,4.28);
+    \fill[bglight] (5.67,3.78) rectangle (10.23,4.26);
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (5.78,4.02) {Titolo};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (8.3,4.02) {Tipo};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (9.35,4.02) {Durata};
+    \node[anchor=west, font=\tiny\color{textdark}] at (5.78,3.47) {Alba sul Golfo};
+    \node[anchor=west, font=\tiny\color{badgeaudio}] at (8.3,3.47) {audio};
+    \node[anchor=west, font=\tiny\color{textdark}] at (9.35,3.47) {3:35};
+    \node[anchor=west, font=\tiny\color{textdark}] at (5.78,2.88) {Vesuvio Blues};
+    \node[anchor=west, font=\tiny\color{badgeaudio}] at (8.3,2.88) {audio};
+    \node[anchor=west, font=\tiny\color{textdark}] at (9.35,2.88) {4:03};
+
+    \draw[rounded corners=3pt, draw=bordercol, fill=white] (0.35,0.35) rectangle (2.65,0.85);
+    \node[font=\tiny\bfseries\color{textdark}] at (1.50,0.60) {Recensioni album};
+    \fill[appaccent, rounded corners=3pt] (5.65,0.35) rectangle (7.95,0.85);
+    \node[font=\tiny\bfseries\color{white}] at (6.80,0.60) {+ Aggiungi elemento};
+    \draw[rounded corners=3pt, draw=red!40, fill=white] (8.10,0.35) rectangle (10.25,0.85);
+    \node[font=\tiny\bfseries\color{red!70!black}] at (9.17,0.60) {Rimuovi dall'album};
+
+    % AmiciView a due colonne (11.1 -> 19.3)
+    \draw[rounded corners=8pt, draw=bordercol, very thick, fill=bglight] (11.1,0) rectangle (19.3,5.8);
+    \node[anchor=west, font=\scriptsize\bfseries\color{textdark}] at (11.45,5.25) {I miei amici};
+    \node[anchor=west, font=\scriptsize\bfseries\color{textdark}] at (16.15,5.25) {Altri utenti};
+
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (11.45,1.1) rectangle (15.85,4.92);
+    \fill[bglight] (11.47,4.42) rectangle (15.83,4.90);
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (11.58,4.66) {Username};
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (13.6,4.66) {Nome};
+    \fill[appaccentsoft] (11.47,3.82) rectangle (15.83,4.40);
+    \node[anchor=west, font=\tiny\color{textdark}] at (11.58,4.11) {@giulia.verdi};
+    \node[anchor=west, font=\tiny\color{textdark}] at (13.6,4.11) {Giulia Verdi};
+    \node[anchor=west, font=\tiny\color{textdark}] at (11.58,3.52) {@luca.bianchi};
+    \node[anchor=west, font=\tiny\color{textdark}] at (13.6,3.52) {Luca Bianchi};
+
+    \draw[rounded corners=4pt, draw=bordercol, fill=white] (16.15,1.1) rectangle (18.95,4.92);
+    \fill[bglight] (16.17,4.42) rectangle (18.93,4.90);
+    \node[anchor=west, font=\tiny\bfseries\color{textmuted}] at (16.28,4.66) {Utente};
+    \fill[appaccentsoft] (16.17,3.82) rectangle (18.93,4.40);
+    \node[anchor=west, font=\tiny\color{textdark}] at (16.28,4.11) {@sara.neri};
+    \node[anchor=west, font=\tiny\color{textdark}] at (16.28,3.52) {@paolo.esposito};
+
+    \draw[rounded corners=3pt, draw=red!40, fill=white] (11.45,0.35) rectangle (13.85,0.85);
+    \node[font=\tiny\bfseries\color{red!70!black}] at (12.65,0.60) {Rimuovi amicizia};
+    \fill[appaccent, rounded corners=3pt] (16.15,0.35) rectangle (18.95,0.85);
+    \node[font=\tiny\bfseries\color{white}] at (17.55,0.60) {+ Stringi amicizia};
+\end{tikzpicture}%
+}
+\caption{Mock-up delle viste \texttt{AlbumView} (sinistra) e \texttt{AmiciView} (destra).}
+\end{figure}
+
+\subsection{Report statistico (\texttt{ReportView})}
+La vista \texttt{ReportView} mostra i quattro valori calcolati dal database tramite \texttt{fn\_report\_utente} sia come schede numeriche sia nel grafico a barre realizzato con \texttt{BarChart<String, Number>} di JavaFX.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.9\textwidth}{!}{%
+\begin{tikzpicture}
+    \draw[rounded corners=8pt, draw=bordercol, very thick, fill=bglight] (0,0) rectangle (14.8,6.8);
+
+    \foreach \x/\val/\lab in {
+        0.4/4/Brani pubblicati,
+        3.95/1/Album creati,
+        7.5/3/Playlist possedute,
+        11.05/1.25/Recensioni medie per elem.
+    } {
+        \draw[rounded corners=6pt, draw=bordercol, fill=white] (\x,5.15) rectangle (\x+3.3,6.45);
+        \node[anchor=west, font=\Large\bfseries\color{appaccent}] at (\x+0.25,5.95) {\val};
+        \node[anchor=west, font=\tiny\color{textmuted}] at (\x+0.25,5.42) {\lab};
+    }
+
+    \draw[rounded corners=6pt, draw=bordercol, fill=white] (0.4,0.45) rectangle (14.35,4.85);
+    \node[font=\footnotesize\bfseries\color{textdark}] at (7.37,4.45) {Il mio report};
+
+    \draw[bordercol] (1.8,1.1) -- (13.5,1.1);
+    \draw[bordercol] (1.8,1.1) -- (1.8,4.1);
+    \foreach \y/\v in {1.1/0, 1.85/1, 2.6/2, 3.35/3, 4.1/4} {
+        \draw[bordercol!50, dashed] (1.8,\y) -- (13.5,\y);
+        \node[anchor=east, font=\tiny\color{textmuted}] at (1.7,\y) {\v};
+    }
+
+    \fill[appaccent, rounded corners=2pt] (2.9,1.1) rectangle (4.1,4.1);
+    \node[font=\tiny\color{textmuted}] at (3.5,0.8) {Brani pubblicati};
+
+    \fill[violet!80, rounded corners=2pt] (5.8,1.1) rectangle (7.0,1.85);
+    \node[font=\tiny\color{textmuted}] at (6.4,0.8) {Album creati};
+
+    \fill[badgeaudio, rounded corners=2pt] (8.7,1.1) rectangle (9.9,3.35);
+    \node[font=\tiny\color{textmuted}] at (9.3,0.8) {Playlist possedute};
+
+    \fill[goldstar, rounded corners=2pt] (11.6,1.1) rectangle (12.8,2.04);
+    \node[font=\tiny\color{textmuted}] at (12.2,0.8) {Media recensioni};
+\end{tikzpicture}%
+}
+\caption{Mock-up della schermata \texttt{ReportView}.}
+\end{figure}
+
+\newpage
+\section{Scelte Implementative Principali}
+
+\subsection{Astrazione JDBC con \texttt{RowMapper<T>}}
+Per evitare di ripetere codice boilerplate per aprire connessioni, legare parametri e chiudere \texttt{ResultSet} in ogni controller, la classe \texttt{Database} fornisce un metodo generico \texttt{select} basato sull'interfaccia funzionale \texttt{RowMapper<T>} e sul costrutto \textit{try-with-resources}:
+
+\begin{lstlisting}[style=javastyle, caption={Metodo generico \texttt{Database.select} in \texttt{Database.java}.}]
+@FunctionalInterface
+public interface RowMapper<T> {
+    T map(ResultSet rs) throws SQLException;
+}
+
+public static <T> List<T> select(String sql, RowMapper<T> mapper, Object... params) throws SQLException {
+    try (Connection c = connect(); PreparedStatement ps = c.prepareStatement(sql)) {
+        bind(ps, params);
+        try (ResultSet rs = ps.executeQuery()) {
+            List<T> out = new ArrayList<>();
+            while (rs.next()) {
+                out.add(mapper.map(rs));
+            }
+            return out;
+        }
+    }
+}
+\end{lstlisting}
+
+In questo modo ciascun metodo dei controller invoca la corrispondente funzione PostgreSQL e mappa le colonne del risultato direttamente sul \texttt{record} dell'entità:
+
+\begin{lstlisting}[style=javastyle, caption={Esempio di chiamata in \texttt{ContenutiController.java}.}]
+public List<ElementoMultimediale> elencoElementi(int utente, Integer autore, String tipoPlaylist)
+        throws SQLException {
+    return Database.select("SELECT * FROM fn_elenco_elementi(?, ?, ?)",
+            rs -> new ElementoMultimediale(rs.getInt("id"), rs.getString("titolo"),
+                    rs.getString("tipo"), rs.getInt("durata_sec"), rs.getString("descrizione"),
+                    rs.getDate("data_creazione").toLocalDate(), rs.getInt("autore_id"),
+                    rs.getString("autore_username"), rs.getString("album_titolo"),
+                    rs.getDouble("media_punteggio"), rs.getLong("n_recensioni")),
+            utente, autore, tipoPlaylist);
+}
+\end{lstlisting}
+
+\subsection{Gestione dei messaggi d'errore provenienti dai trigger SQL}
+Poiché tutti i vincoli di dominio sono verificati nel database (trigger e stored procedure), il driver PostgreSQL solleva una \texttt{PSQLException} quando un'operazione viene bloccata. Il metodo \texttt{Database.messaggio(Exception)} estrae il messaggio pulito del \texttt{RAISE EXCEPTION} senza mostrare all'utente stack trace o dettagli interni SQL:
+
+\begin{lstlisting}[style=javastyle, caption={Estrazione del messaggio PostgreSQL in \texttt{Database.java}.}]
+public static String messaggio(Exception e) {
+    if (e instanceof PSQLException p && p.getServerErrorMessage() != null
+            && p.getServerErrorMessage().getMessage() != null) {
+        return p.getServerErrorMessage().getMessage();
+    }
+    return e.getMessage();
+}
+\end{lstlisting}
+
+\subsection{Pannelli modali interni e riuso di \texttt{RecensioniDialog}}
+Durante i test su macOS in modalità a schermo intero, le finestre secondarie native (\texttt{Alert}, \texttt{Dialog}, \texttt{ChoiceDialog}) generavano uno spazio nero separato. Per risolvere il problema, i moduli di inserimento, le conferme, i selettori con filtro (\texttt{Ui.scelta}) e il pannello \texttt{RecensioniDialog} vengono mostrati come overlay centrati direttamente sullo \texttt{StackPane} principale registrato in \texttt{Ui}.
+
+Inoltre, \texttt{RecensioniDialog} accetta due lambda (\texttt{Caricamento} e \texttt{Invio}) per riutilizzare la stessa schermata sia per i singoli elementi multimediali sia per gli album e le playlist:
+
+\begin{lstlisting}[style=javastyle, caption={Invocazione di \texttt{RecensioniDialog} da \texttt{ElementiView.java}.}]
+RecensioniDialog.mostra("Recensioni - " + e.titolo(),
+        () -> recensioni.recensioniElemento(e.id()),
+        (p, t) -> recensioni.recensisciElemento(utente.id(), e.id(), p, t),
+        this::aggiorna);
+\end{lstlisting}
+
+\subsection{Mappatura tra funzionalità e classi EBC}
+\begin{longtable}{p{3.6cm} p{4.2cm} p{3.8cm} p{3.4cm}}
+\toprule
+\textbf{Funzionalità} & \textbf{Boundary} & \textbf{Control} & \textbf{Entity} \\
+\midrule
+\endhead
+Autenticazione & \texttt{App}, \texttt{LoginView} & \texttt{AuthController}, \texttt{Database} & \texttt{Utente} \\
+\addlinespace
+Catalogo elementi e filtri & \texttt{MainView}, \texttt{ElementiView}, \texttt{Ui} & \texttt{ContenutiController} & \texttt{ElementoMultimediale}, \texttt{UtenteRef} \\
+\addlinespace
+Gestione album & \texttt{AlbumView}, \texttt{Ui} & \texttt{ContenutiController} & \texttt{Album}, \texttt{ElementoMultimediale} \\
+\addlinespace
+Playlist personali, condivisione e storico & \texttt{PlaylistView}, \texttt{StoricoModificheView}, \texttt{Ui} & \texttt{PlaylistController}, \texttt{ContenutiController} & \texttt{Playlist}, \texttt{VocePlaylist}, \texttt{ModificaPlaylist}, \texttt{UtenteRef} \\
+\addlinespace
+Playlist altrui e modifica collaborativa & \texttt{PlaylistAltruiView}, \texttt{StoricoModificheView}, \texttt{ElementiView}, \texttt{Ui} & \texttt{PlaylistController}, \texttt{ContenutiController} & \texttt{PlaylistVisibile}, \texttt{VocePlaylist}, \texttt{ModificaPlaylist} \\
+\addlinespace
+Amicizie & \texttt{AmiciView}, \texttt{Ui} & \texttt{AmiciziaController}, \texttt{ContenutiController} & \texttt{Amico}, \texttt{UtenteRef} \\
+\addlinespace
+Recensioni & \texttt{RecensioniDialog} & \texttt{RecensioneController} & \texttt{Recensione} \\
+\addlinespace
+Report e grafico & \texttt{ReportView} & \texttt{ReportController} & \texttt{Report} \\
+\bottomrule
+\end{longtable}
+
+\end{document}
