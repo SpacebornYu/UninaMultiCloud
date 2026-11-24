@@ -79,7 +79,7 @@ class ReportView extends VBox {
             s.getData().add(new XYChart.Data<>("Playlist possedute", r.nPlaylist()));
             s.getData().add(new XYChart.Data<>("Media recensioni", r.mediaRecensioni()));
 
-            String[] colori = {"#5B5BD6", "#8B5CF6", "#14B8A6", "#F59E0B"};
+            String[] colori = {"#F97316", "#F59E0B", "#14B8A6", "#FB7185"};
             int i = 0;
             for (XYChart.Data<String, Number> d : s.getData()) {
                 String c = colori[i++];

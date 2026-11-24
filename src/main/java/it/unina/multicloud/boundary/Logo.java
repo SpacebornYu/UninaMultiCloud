@@ -24,8 +24,8 @@ final class Logo extends StackPane {
         Rectangle sfondo = new Rectangle(100, 100);
         sfondo.setArcWidth(30);
         sfondo.setArcHeight(30);
-        Color c1 = Color.web("#8D8DF7");
-        Color c2 = Color.web("#4A4AC2");
+        Color c1 = Color.web("#FB923C");
+        Color c2 = Color.web("#C2410C");
         sfondo.setFill(invertito ? Color.WHITE
                 : new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE, new Stop(0, c1), new Stop(1, c2)));
 
@@ -39,7 +39,7 @@ final class Logo extends StackPane {
         nuvola.setFill(invertito
                 ? new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE, new Stop(0, c1), new Stop(1, c2))
                 : Color.WHITE);
-        nuvola.setEffect(new DropShadow(8, 0, 3, Color.rgb(30, 30, 110, invertito ? 0.25 : 0.35)));
+        nuvola.setEffect(new DropShadow(8, 0, 3, Color.rgb(120, 45, 10, invertito ? 0.25 : 0.35)));
 
         Group barre = new Group(barra(43, 14, invertito), barra(51.5, 25, invertito), barra(60, 18, invertito));
         barre.setTranslateY(0);
@@ -54,7 +54,7 @@ final class Logo extends StackPane {
         contenitore.setPrefSize(dimensione, dimensione);
         contenitore.setMaxSize(dimensione, dimensione);
         contenitore.setEffect(new DropShadow(dimensione * 0.22, 0, dimensione * 0.08,
-                Color.rgb(74, 74, 194, 0.40)));
+                Color.rgb(234, 88, 12, 0.38)));
         getChildren().add(contenitore);
         setMinSize(dimensione, dimensione);
         setPrefSize(dimensione, dimensione);
@@ -67,7 +67,7 @@ final class Logo extends StackPane {
         r.setArcHeight(5.5);
         r.setX(x);
         r.setY(60 - altezza / 2);
-        r.setFill(invertito ? Color.WHITE : Color.web("#5B5BD6"));
+        r.setFill(invertito ? Color.WHITE : Color.web("#F97316"));
         return r;
     }
 }
