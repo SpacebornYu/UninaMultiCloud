@@ -41,6 +41,12 @@ final class RecensioniDialog {
     static void mostra(String titolo, Caricamento carica, Invio invio, Runnable dopoInvio) {
         Label riepilogo = new Label();
         riepilogo.getStyleClass().add("badge");
+        riepilogo.setMinWidth(Region.USE_PREF_SIZE);
+
+        Region spazioLista = new Region();
+        HBox.setHgrow(spazioLista, Priority.ALWAYS);
+        HBox barraLista = new HBox(10, Ui.campo("Valutazioni ricevute"), spazioLista, riepilogo);
+        barraLista.setAlignment(Pos.CENTER_LEFT);
 
         ListView<String> lista = new ListView<>();
         lista.setPrefHeight(190);
@@ -77,6 +83,7 @@ final class RecensioniDialog {
         Button[] stelle = new Button[5];
         Label etichettaVoto = new Label(GIUDIZI[5]);
         etichettaVoto.getStyleClass().add("rating");
+        etichettaVoto.setMinWidth(Region.USE_PREF_SIZE);
 
         Runnable aggiornaStelle = () -> {
             for (int i = 0; i < 5; i++) {
@@ -90,10 +97,13 @@ final class RecensioniDialog {
 
         HBox barraStelle = new HBox(2);
         barraStelle.setAlignment(Pos.CENTER_LEFT);
+        barraStelle.setMinWidth(Region.USE_PREF_SIZE);
         for (int i = 0; i < 5; i++) {
             final int valore = i + 1;
             Button s = new Button("★");
             s.getStyleClass().add("star-btn");
+            s.setMinWidth(Region.USE_PREF_SIZE);
+            s.setMinHeight(Region.USE_PREF_SIZE);
             s.setOnAction(e -> {
                 votoScelto[0] = valore;
                 aggiornaStelle.run();
@@ -103,9 +113,7 @@ final class RecensioniDialog {
         }
         aggiornaStelle.run();
 
-        Region spazio = new Region();
-        HBox.setHgrow(spazio, Priority.ALWAYS);
-        HBox rigaVoto = new HBox(10, Ui.campo("Il tuo voto:"), barraStelle, etichettaVoto, spazio, riepilogo);
+        HBox rigaVoto = new HBox(10, Ui.campo("Il tuo voto:"), barraStelle, etichettaVoto);
         rigaVoto.setAlignment(Pos.CENTER_LEFT);
 
         TextArea testo = new TextArea();
@@ -125,7 +133,7 @@ final class RecensioniDialog {
             }
         });
 
-        VBox contenuto = new VBox(10, lista, rigaVoto, testo, invia);
-        Ui.mostraPannello(titolo, contenuto, 560);
+        VBox contenuto = new VBox(10, barraLista, lista, rigaVoto, testo, invia);
+        Ui.mostraPannello(titolo, contenuto, 580);
     }
 }

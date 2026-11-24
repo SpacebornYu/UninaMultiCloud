@@ -129,6 +129,11 @@
 }
 
 /* Campi di input */
+.text-input {
+    -fx-text-fill: -text;
+    -fx-prompt-text-fill: #9AA2B4;
+}
+
 .text-field,
 .password-field,
 .text-area .content,
@@ -140,12 +145,13 @@
     -fx-background-radius: 8;
     -fx-padding: 7 10;
     -fx-text-fill: -text;
-    -fx-prompt-text-fill: #757D90;
+    -fx-prompt-text-fill: #9AA2B4;
 }
 
 .text-area {
     -fx-background-color: transparent;
     -fx-text-fill: -text;
+    -fx-prompt-text-fill: #9AA2B4;
 }
 
 .text-field:focused,
