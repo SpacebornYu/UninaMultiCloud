@@ -680,7 +680,7 @@ LANGUAGE sql STABLE AS $$
     SELECT id, username FROM utente ORDER BY username;
 $$;
 
--- Popolamento iniziale
+-- 4. POPOLAMENTO INIZIALE
 -- Tutti gli utenti di prova hanno password "password"
 
 INSERT INTO utente (username, email, password_hash, nome, cognome) VALUES
